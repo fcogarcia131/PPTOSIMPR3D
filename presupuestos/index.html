@@ -53,7 +53,7 @@ aside{background:var(--blue);color:#fff}
 #lines{margin:14px 0;font-size:15px}#lines div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 #lines b{font-variant-numeric:tabular-nums}
 .acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{border-color:#8fa2f0;flex:1 1 130px}
-.acts #copy{background:#fff;color:#1437c8;border-color:#fff;flex-basis:100%}
+.acts #pdf{background:#fff;color:#1437c8;border-color:#fff;flex-basis:100%}
 #ok{min-height:1.45em;margin:10px 0 0;font-size:15px}
 #txt{color:#fff;background:#0f2a9c;border-color:#8fa2f0;margin-top:10px;font-size:15px;height:190px}
 aside label{color:#dfe5ff}
@@ -93,7 +93,7 @@ aside label{color:#dfe5ff}
 </form>
 <aside><div id="res"><p class="t">Precio para el cliente</p><div id="total"></div><p id="sub"></p>
 <div id="stack"></div><div id="lines"></div>
-<div class="acts"><button type="button" id="copy">Copiar texto para el cliente</button><button type="button" id="save">Guardar</button><button type="button" id="share" hidden>Enviar</button><button type="button" id="new">Nuevo</button></div>
+<div class="acts"><button type="button" id="pdf">Descargar presupuesto en PDF</button><button type="button" id="copy">Copiar texto</button><button type="button" id="save">Guardar</button><button type="button" id="share" hidden>Enviar PDF</button><button type="button" id="new">Nuevo</button></div>
 <p id="ok" role="status"></p>
 <label for="txt">Texto que recibe el cliente, sin tus costes ni tu margen</label><textarea id="txt" readonly></textarea></div></aside></main>
 <div id="bar"><span>Total<b id="bt"></b></span><a href="#res">Ver desglose</a></div>
@@ -125,6 +125,7 @@ function calc(s){
  if(total<r2(net*(1+t.iva/100)))total=r2(total+t.round);
  net=r2(total/(1+t.iva/100));
  return{u,t,fil,gr,hrs,mins,lab,mat,luz,wear,fail,cost,net,total,iva:r2(total-net),profit:net-t.ship-cost}}
+const dur=m=>{m=Math.round(m);const h=Math.floor(m/60);return[h&&h+' h',(m%60||!h)&&m%60+' min'].filter(Boolean).join(' ')};
 const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+m%60+' min'};
 function out(){
  const c=calc(S),big=[['Beneficio',Math.max(0,c.profit),'#ffffff'],['Mano de obra',c.lab,'#ffd23f'],['Materiales y extras',c.mat,'#ff9a7f'],['Filamento',c.fil,'#7fe0d2'],['Luz, desgaste y fallos',c.luz+c.wear+c.fail,'#b9c5ff'],['Envío',c.t.ship,'#f3b6e2']].filter(x=>x[1]>=.005),sum=big.reduce((a,x)=>a+x[1],0)||1;
@@ -133,7 +134,7 @@ function out(){
  $('stack').innerHTML=big.map(([n,v,k])=>`<div style="background-color:${k};height:${26+v/sum*170}px"><span>${n}</span><b>${eur(v)}</b></div>`).join('');
  $('lines').innerHTML=[['Base sin IVA',eur(c.net)],['IVA '+show(c.t.iva)+' %',eur(c.iva)],['Coste total, con tu trabajo',eur(c.cost)],[c.profit<-.005?'Pierdes':'Te queda (trabajo + beneficio)',eur(c.profit<-.005?-c.profit:c.lab+c.profit)],['Máquina',hm(c.hrs)],['Tu tiempo',hm(c.mins/60)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
  $('mats').querySelectorAll('output').forEach((o,i)=>o.textContent=eur(num(S.mats[i].qty)*num(S.mats[i].price)));
- const dur=m=>{m=Math.round(m);const h=Math.floor(m/60);return[h&&h+' h',(m%60||!h)&&m%60+' min'].filter(Boolean).join(' ')},works=S.labor.filter(l=>num(l.min)>0).map(l=>`- ${l.name||'Otros trabajos'}: ${dur(num(l.min)*(l.once?1:c.u))}`);
+ const works=S.labor.filter(l=>num(l.min)>0).map(l=>`- ${l.name||'Otros trabajos'}: ${dur(num(l.min)*(l.once?1:c.u))}`);
  $('txt').value=[S.client?`Hola, ${S.client}:`:'Hola:','',`Presupuesto: ${S.job||'impresión 3D'}`,`Unidades: ${c.u}`,'Incluye: impresión 3D'+(c.t.ship?' y envío':''),...(c.hrs||c.gr?['','Impresión:',...(c.hrs?[`- Tiempo de impresión: ${dur(c.hrs*60)}`]:[]),...(c.gr?[`- Filamento: ${c.gr.toLocaleString('es-ES',{maximumFractionDigits:1})} g`]:[])]:[]),...(works.length?['','Horas de trabajo:',...works,`Total de trabajo: ${dur(c.mins)}`]:[]),'',...(c.t.iva?[`Base: ${eur(c.net)}`,`IVA (${show(c.t.iva)} %): ${eur(c.iva)}`]:[]),`Precio total: ${eur(c.total)}`,...(c.t.days?['',`Presupuesto válido durante ${show(c.t.days)} días.`]:[])].join('\n');
 }
 const inp=(p,l,v,n=1)=>`<label>${l}<input id="${p.replace(/\./g,'-')}" data-p="${p}" ${n?'data-n class="n" inputmode="decimal"':''} value="${esc(show(v))}"></label>`;
@@ -229,8 +230,42 @@ $('saved').onclick=async e=>{const o=e.target.dataset.open,r=e.target.dataset.rm
   const u=document.createElement('li');u.innerHTML='<span>Borrado.</span><button type="button">Deshacer</button>';u.lastChild.onclick=()=>put(q);$('saved').prepend(u)}catch{quotes.push(q);list()}}};
 $('saveT').onclick=async()=>{tpl=copy({t:S.t,labor:S.labor,mats:S.mats});try{if(db)await db.doc('config/main').set(tpl);else localStorage.setItem('ppto-tpl',JSON.stringify(tpl));$('okT').textContent=place()}catch{$('okT').textContent='No se ha podido guardar.'}};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('txt').value);$('ok').textContent='Copiado. Pégalo en WhatsApp o en el correo.'}catch{$('txt').select();$('ok').textContent='Selecciona el texto de abajo y cópialo.'}};
+/* PDF para el cliente: mismos datos que el texto, sin costes ni margen */
+let lib;
+const prep=()=>lib??=Promise.all([new Promise((ok,no)=>{const e=document.createElement('script');e.src='jspdf.umd.min.js';e.onload=ok;e.onerror=no;document.head.append(e)}),fetch('morgana-logo.jpg').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})]).then(x=>new Uint8Array(x[1])).catch(e=>{lib=null;throw e});
+const plain=t=>String(t??'').replace(/[\u202f\u2009]/g,' ').replace(/[^\x20-\x7e\xa0-\xff€‚„…†‡•–—‘’“”™ŠšŽžŒœŸ]/g,'').trim();
+function makePdf(logo){
+ const c=calc(S),d=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),L=18,R=192,day=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toLocaleDateString('es-ES')};
+ const ink=[28,22,18],dim=[112,100,92],fire=[176,74,12];let y=0;
+ const T=(t,x,yy,{size=11,bold=0,col=ink,align='left'}={})=>{d.setFont('helvetica',bold?'bold':'normal').setFontSize(size).setTextColor(...col).text(plain(t),x,yy,{align})};
+ const room=h=>{if(y+h>280){d.addPage();y=22}};
+ const line=(col=[222,212,204])=>{d.setDrawColor(...col).setLineWidth(.25).line(L,y,R,y)};
+ d.setProperties({title:'Presupuesto',author:'La Forja de Morgana'});
+ d.setFillColor(0,0,0).rect(0,0,210,66,'F');d.addImage(logo,'JPEG',L-4,2,62,62);
+ T('Presupuesto',R,29,{size:27,bold:1,col:[255,190,96],align:'right'});T('Impresión 3D',R,37,{size:12,col:[240,228,216],align:'right'});T('Fecha: '+day(0),R,48,{col:[240,228,216],align:'right'});
+ if(c.t.days)T('Válido hasta: '+day(c.t.days),R,54.5,{col:[240,228,216],align:'right'});
+ y=82;
+ for(const[a,b]of[['Cliente',S.client],['Trabajo',S.job||'Impresión 3D'],['Unidades',String(c.u)]]){if(!plain(b))continue;T(a,L,y,{col:dim});d.setFont('helvetica','bold').setFontSize(12);for(const l of d.splitTextToSize(plain(b),R-L-32)){T(l,L+32,y,{size:12,bold:1});y+=6}y+=1.5}
+ const block=(title,rows,sum)=>{if(!rows.length)return;y+=8;room(26);T(title,L,y,{size:13,bold:1,col:fire});y+=3.5;line(fire);y+=6.5;
+  for(const[a,b]of rows){d.setFont('helvetica','normal').setFontSize(11);const ls=d.splitTextToSize(plain(a),130);room(ls.length*5+4);ls.forEach((l,i)=>T(l,L,y+i*5));T(b,R,y,{align:'right'});y+=(ls.length-1)*5+2.8;line();y+=5.7}
+  if(sum){room(8);T(sum[0],L,y,{bold:1});T(sum[1],R,y,{bold:1,align:'right'});y+=4}};
+ block('Impresión',[...(c.hrs?[['Tiempo de impresión',dur(c.hrs*60)]]:[]),...(c.gr?[['Filamento',c.gr.toLocaleString('es-ES',{maximumFractionDigits:1})+' g']]:[]),...(c.t.ship?[['Envío','Incluido']]:[])]);
+ block('Horas de trabajo',S.labor.filter(l=>num(l.min)>0).map(l=>[l.name||'Otros trabajos',dur(num(l.min)*(l.once?1:c.u))]),['Total de trabajo',dur(c.mins)]);
+ y+=8;room(42);
+ if(c.t.iva){T('Base',L+92,y,{col:dim});T(eur(c.net),R-6,y,{align:'right'});y+=6.5;T(`IVA (${show(c.t.iva)} %)`,L+92,y,{col:dim});T(eur(c.iva),R-6,y,{align:'right'});y+=6}
+ d.setFillColor(0,0,0).rect(L+86,y,R-L-86,17,'F');T('Precio total',L+92,y+10.7,{size:12,col:[240,228,216]});T(eur(c.total),R-6,y+11.3,{size:19,bold:1,col:[255,190,96],align:'right'});
+ const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);T('La Forja de Morgana',L,290,{size:9,col:dim});if(n>1)T(`${i} / ${n}`,R,290,{size:9,col:dim,align:'right'})}
+ return d.output('blob')}
+const pdfName=()=>('Presupuesto '+[S.job,S.client].map(plain).filter(Boolean).join(' - ')).replace(/[^\p{L}\p{N} ()._-]/gu,'').trim().slice(0,90)+'.pdf';
+$('pdf').onclick=async()=>{$('ok').textContent='Creando el PDF…';try{const b=makePdf(await prep());
+ const dl=await window.claude?.use?.('downloads');
+ if(dl)await dl.save({filename:pdfName(),data:b});
+ else if(window.claude){$('ok').textContent='Aquí no se puede descargar. Usa la app o copia el texto.';return}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=pdfName();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+ $('ok').textContent='PDF listo: '+pdfName()}catch(e){$('ok').textContent=/declin|cancel|denied/i.test(e?.code||'')?'Descarga cancelada.':'No se ha podido crear el PDF. Prueba otra vez.'}};
+setTimeout(()=>prep().catch(()=>{}),1500);
 /* app instalada: enviar, copia de seguridad y uso sin conexión */
-if(navigator.share){$('share').hidden=false;$('share').onclick=()=>navigator.share({text:$('txt').value}).catch(()=>{})}
+if(navigator.canShare?.({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]})){$('share').hidden=false;$('share').onclick=async()=>{try{const f=new File([makePdf(await prep())],pdfName(),{type:'application/pdf'});await navigator.share({files:[f]})}catch(e){if(e?.name!=='AbortError')$('ok').textContent='No se ha podido enviar. Descarga el PDF y compártelo desde el móvil.'}}}
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tpl,quotes,fil})],{type:'application/json'}));a.download='copia-presupuestos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
 $('imp').onclick=()=>$('impf').click();
 $('impf').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.quotes)||!d.tpl?.t||!Array.isArray(d.tpl.labor)||!Array.isArray(d.tpl.mats))throw 0;
