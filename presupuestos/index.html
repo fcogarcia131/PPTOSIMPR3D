@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Presupuestos de impresión 3D</title>
-<meta name="claude:search" content="Calculadora de presupuestos para impresión 3D. Lee tiempo y gramos de un archivo laminado de Bambu Studio, suma mano de obra, pintura, materiales, luz, margen e IVA, y da el precio final con un texto listo para enviar al cliente. Guarda tarifas y presupuestos. Formulario a la izquierda y panel azul con el precio y el desglose en capas de colores a la derecha.">
+<meta name="claude:search" content="Calculadora de presupuestos para impresión 3D. Lee tiempo y gramos de un archivo laminado de Bambu Studio, guarda el precio de tus rollos de filamento, suma mano de obra, pintura, materiales, luz, margen e IVA, y da el precio final con un texto listo para enviar al cliente. Guarda tarifas y presupuestos. Formulario a la izquierda y panel azul con el precio y el desglose en capas de colores a la derecha.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -34,7 +34,8 @@ button:hover{border-color:currentColor}
 #msg{margin:10px 0 0;min-height:1.45em;font-weight:500}#msg.bad{color:var(--bad)}
 .top{display:grid;grid-template-columns:2fr 2fr 90px;gap:12px}
 .row{display:grid;gap:8px;align-items:end;margin-top:10px}
-.pi{grid-template-columns:minmax(0,1fr) 62px 62px 84px 84px 44px}
+.pi{grid-template-columns:minmax(0,1fr) 150px 56px 56px 76px 76px 44px}
+.fi{grid-template-columns:minmax(0,1fr) 110px 110px 110px 44px}
 .la{grid-template-columns:minmax(0,1fr) 70px 70px 146px 44px}
 .ma{grid-template-columns:minmax(0,1fr) 74px 90px 74px 44px}
 .row output{font-variant-numeric:tabular-nums;text-align:right;padding:10px 0}
@@ -59,9 +60,11 @@ aside label{color:#dfe5ff}
 #saved{list-style:none;padding:0;margin:8px 0}#saved small{display:block;color:var(--dim);font-size:14px}
 @media(max-width:860px){main{display:block}form{max-width:none;padding-bottom:36px}#res{max-width:none;position:static;padding:28px 16px 100px}
 #bar{display:flex;position:fixed;inset:auto 0 0;background:#0a1d73;color:#fff;padding:8px 16px;justify-content:space-between;align-items:center;z-index:2;font-size:15px}#bar b{font-size:24px;margin-left:8px}#bar a{color:#fff;padding:10px 0}}
-@media(max-width:600px){.top{grid-template-columns:1fr 1fr}.top label:first-child{grid-column:1/-1}
+@media(max-width:600px){.top{grid-template-columns:1fr 1fr}.top label:first-child{grid-column:1/-1}}
+@media(max-width:700px),(min-width:861px) and (max-width:1120px){
 .row{border-top:1px solid var(--line);padding-top:10px}.row>:first-child{grid-column:1/-2;grid-row:1}.row .x{grid-column:-2;grid-row:1}
-.pi{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1fr) 44px}.pi>:nth-child(5){grid-column:4/-1}
+.pi{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1fr) 44px}.pi>:nth-child(2){grid-column:1/-1}.pi>:nth-child(6){grid-column:4/-1}
+.fi{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}.fi output{grid-column:3/-1}
 .la{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 44px}.la>:nth-child(4){grid-column:3/-1}
 .ma{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}.ma output{grid-column:3/-1}}
 </style></head><body>
@@ -70,8 +73,10 @@ aside label{color:#dfe5ff}
 <div class="top"><label>Trabajo<input id="q-job" data-p="job"></label><label>Cliente<input id="q-client" data-p="client"></label><label>Unidades<input id="q-units" class="n" inputmode="numeric" data-p="units" data-n></label></div>
 <div id="drop"><p><b>Carga el laminado.</b><br><span class="dim">Sirve el .gcode.3mf de «Exportar la placa de impresión actual», o un .gcode. También puedes escribir los datos abajo.</span></p><button type="button" id="pick">Elegir archivo</button><input type="file" id="file" multiple hidden></div>
 <p id="msg" role="status"></p>
-<h2>Impresión</h2><p class="dim">Una fila por placa. Tiempo total y gramos totales, con soportes incluidos, para una unidad.</p>
+<h2>Impresión</h2><p class="dim">Una fila por placa. Tiempo total y gramos totales, con soportes incluidos, para una unidad. Elige el filamento y el €/kg sale del precio de tu rollo.</p>
 <div id="pieces"></div><button type="button" class="add" data-add="pieces">+ Añadir placa</button>
+<h2>Mis filamentos</h2><p class="dim">Pon una vez lo que pagaste por cada rollo y los gramos de filamento que trae. Se guarda solo y sirve para todos los presupuestos.</p>
+<div id="fils"></div><button type="button" class="add" id="addF">+ Añadir filamento</button> <span id="okF" class="dim" role="status"></span>
 <h2>Mano de obra</h2><p class="dim">«Por encargo» se cobra una sola vez aunque hagas varias unidades, como el diseño.</p>
 <div id="labor"></div><button type="button" class="add" data-add="labor">+ Añadir tarea</button>
 <h2>Materiales y extras</h2><p class="dim">Cantidad por unidad fabricada.</p>
@@ -96,12 +101,14 @@ const num=v=>{if(typeof v==='number')return isFinite(v)&&v>0?v:0;let s=String(v?
 const show=v=>typeof v==='number'?String(v).replace('.',','):v??'';
 const eur=v=>v.toLocaleString('es-ES',{style:'currency',currency:'EUR',useGrouping:'always'});
 const r2=v=>Math.round((v+1e-9)*100)/100;
-const RATES=[['kg','Filamento, €/kg'],['w','Consumo impresora, W'],['kwh','Luz, €/kWh'],['wear','Desgaste máquina, €/h'],['fail','Fallos de impresión, %'],['margin','Beneficio sobre coste, %'],['disc','Descuento, %'],['min','Precio mínimo sin IVA, €'],['ship','Envío sin IVA, €'],['iva','IVA, %'],['round','Redondear hacia arriba a, €'],['days','Validez, días']];
+const RATES=[['kg','Filamento sin elegir, €/kg'],['w','Consumo impresora, W'],['kwh','Luz, €/kWh'],['wear','Desgaste máquina, €/h'],['fail','Fallos de impresión, %'],['margin','Beneficio sobre coste, %'],['disc','Descuento, %'],['min','Precio mínimo sin IVA, €'],['ship','Envío sin IVA, €'],['iva','IVA, %'],['round','Redondear hacia arriba a, €'],['days','Validez, días']];
 const BASE={t:{kg:26.94,w:95,kwh:.2,wear:.15,fail:10,margin:30,disc:0,min:0,ship:0,iva:21,round:1,days:15},
 labor:[['Diseño o ajuste del modelo',0,18,1],['Laminado y preparación',10,15,1],['Quitar soportes y lijar',30,15,0],['Imprimación',10,15,0],['Pintura',90,18,0],['Montaje y embalaje',10,15,0]].map(([name,min,rate,once])=>({name,min,rate,once:!!once})),
 mats:[['Imprimación',1,1],['Pinturas acrílicas',1,2],['Barniz',1,.5],['Caja y protección',1,1.5]].map(([name,qty,price])=>({name,qty,price}))};
+let fil=[{id:'f1',name:'SUNLU Wood PLA',price:0,g:1000},{id:'f2',name:'eSUN PLA+',price:0,g:1000}],filT,filNew=false;
+const perKg=f=>num(f.price)&&num(f.g)?r2(num(f.price)/num(f.g)*1000):0;
 let tpl=copy(BASE),S,touched=false,db=null,quotes=[],lost=null;
-const blank=()=>({id:null,job:'',client:'',units:1,pieces:[{name:'',h:0,m:0,g:0,kg:tpl.t.kg}],...copy(tpl),labor:tpl.labor.map(x=>({...x,min:0})),mats:tpl.mats.map(x=>({...x,qty:0}))});
+const blank=()=>({id:null,job:'',client:'',units:1,pieces:[{name:'',h:0,m:0,g:0,kg:tpl.t.kg,...auto()}],...copy(tpl),labor:tpl.labor.map(x=>({...x,min:0})),mats:tpl.mats.map(x=>({...x,qty:0}))});
 const demo=()=>({...blank(),...copy(tpl),job:'Cabeza de figura (ejemplo)',pieces:[{name:'Cabeza',h:14,m:15,g:60.14,kg:26.94}]});
 function calc(s){
  const u=Math.max(1,Math.round(num(s.units))),t=Object.fromEntries(RATES.map(([k])=>[k,num(s.t[k])]));
@@ -129,20 +136,36 @@ function out(){
 }
 const inp=(p,l,v,n=1)=>`<label>${l}<input id="${p.replace(/\./g,'-')}" data-p="${p}" ${n?'data-n class="n" inputmode="decimal"':''} value="${esc(show(v))}"></label>`;
 const del=(k,i)=>`<button type="button" class="x" data-del="${k}.${i}" aria-label="Quitar fila ${i+1}">×</button>`;
+const opts=p=>`<option value="">Otro</option>`+fil.map(f=>`<option value="${esc(f.id)}" ${p.fil===f.id?'selected':''} ${perKg(f)?'':'disabled'}>${esc(f.name||'Sin nombre')}${perKg(f)?'':' (falta precio)'}</option>`).join('');
+const finp=(i,k,l,v,n=1)=>`<label>${l}<input id="fil-${i}-${k}" data-f="${i}.${k}" ${n?'data-n class="n" inputmode="decimal"':''} value="${esc(n&&!num(v)?'':show(v))}"></label>`;
+const drawF=()=>{$('fils').innerHTML=fil.map((f,i)=>`<div class="row fi">${finp(i,'name','Filamento',f.name,0)+finp(i,'price','Precio rollo, €',f.price)+finp(i,'g','Peso, g',f.g)}<output></output><button type="button" class="x" data-delf="${i}" aria-label="Quitar ${esc(f.name)}">×</button></div>`).join('');kgs()};
+const kgs=()=>$('fils').querySelectorAll('output').forEach((o,i)=>o.textContent=perKg(fil[i])?eur(perKg(fil[i]))+'/kg':'Falta precio');
+/* un cambio en los rollos llega al presupuesto abierto; los guardados conservan su precio */
+function filChange(){let ch=false;S.pieces.forEach((p,i)=>{const f=fil.find(x=>x.id===p.fil);if(p.fil&&!f)p.fil='';if(f&&perKg(f)&&perKg(f)!==p.kg){p.kg=perKg(f);$(`pieces-${i}-kg`).value=show(p.kg);ch=true}const e=$(`pieces-${i}-fil`);if(e)e.innerHTML=opts(p)});
+ if(ch){keep();out()}filNew=true;try{localStorage.setItem('ppto-fil',JSON.stringify(fil))}catch{}
+ $('okF').textContent='';clearTimeout(filT);filT=setTimeout(saveF,600)}
+async function saveF(){try{if(db)await db.doc('config/filaments').set({list:copy(fil)});filNew=!db;$('okF').textContent=place()}catch{$('okF').textContent='No se ha podido guardar.'}}
+const auto=()=>{const u=fil.filter(perKg);return u.length===1?{fil:u[0].id,kg:perKg(u[0])}:{fil:''}};
 function draw(){
  for(const k of['job','client','units'])$('q-'+k).value=show(S[k]);
- $('pieces').innerHTML=S.pieces.map((p,i)=>`<div class="row pi">${inp(`pieces.${i}.name`,'Placa o pieza',p.name,0)+inp(`pieces.${i}.h`,'Horas',p.h)+inp(`pieces.${i}.m`,'Min',p.m)+inp(`pieces.${i}.g`,'Gramos',p.g)+inp(`pieces.${i}.kg`,'€/kg',p.kg)+del('pieces',i)}</div>`).join('');
+ $('pieces').innerHTML=S.pieces.map((p,i)=>`<div class="row pi">${inp(`pieces.${i}.name`,'Placa o pieza',p.name,0)+`<label>Filamento<select id="pieces-${i}-fil" data-p="pieces.${i}.fil">${opts(p)}</select></label>`+inp(`pieces.${i}.h`,'Horas',p.h)+inp(`pieces.${i}.m`,'Min',p.m)+inp(`pieces.${i}.g`,'Gramos',p.g)+inp(`pieces.${i}.kg`,'€/kg',p.kg)+del('pieces',i)}</div>`).join('');
  $('labor').innerHTML=S.labor.map((p,i)=>`<div class="row la">${inp(`labor.${i}.name`,'Tarea',p.name,0)+inp(`labor.${i}.min`,'Min',p.min)+inp(`labor.${i}.rate`,'€/h',p.rate)}<label>Se cobra<select id="labor-${i}-once" data-p="labor.${i}.once"><option value="">Por unidad</option><option value="1" ${p.once?'selected':''}>Por encargo</option></select></label>${del('labor',i)}</div>`).join('');
  $('mats').innerHTML=S.mats.map((p,i)=>`<div class="row ma">${inp(`mats.${i}.name`,'Material',p.name,0)+inp(`mats.${i}.qty`,'Cantidad',p.qty)+inp(`mats.${i}.price`,'€ cada uno',p.price)}<output></output>${del('mats',i)}</div>`).join('');
- $('rates').innerHTML=RATES.map(([k,l])=>inp('t.'+k,l,S.t[k])).join('');out()}
+ $('rates').innerHTML=RATES.map(([k,l])=>inp('t.'+k,l,S.t[k])).join('');drawF();out()}
 const keep=()=>{touched=true;try{localStorage.setItem('ppto-draft',JSON.stringify(S))}catch{}};
 const norm=s=>({...blank(),...s,t:{...BASE.t,...s.t}});
 $('f').addEventListener('submit',e=>e.preventDefault());
-$('f').addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;const a=p.split('.'),k=a.pop();let o=S;for(const x of a)o=o[x];
- o[k]=k==='once'?!!e.target.value:'n'in e.target.dataset?num(e.target.value):e.target.value;keep();out()});
+$('f').addEventListener('input',e=>{const q=e.target.dataset.f;if(q){const[i,k]=q.split('.');fil[i][k]=k==='name'?e.target.value:num(e.target.value);kgs();filChange();return}
+ const p=e.target.dataset.p;if(!p)return;const a=p.split('.'),k=a.pop();let o=S;for(const x of a)o=o[x];
+ o[k]=k==='once'?!!e.target.value:'n'in e.target.dataset?num(e.target.value):e.target.value;
+ if(k==='fil'){const f=fil.find(x=>x.id===o.fil);if(f){o.kg=perKg(f);$(`pieces-${a[1]}-kg`).value=show(o.kg)}}
+ if(k==='kg'&&a[0]==='pieces'&&o.fil){o.fil='';$(`pieces-${a[1]}-fil`).value=''}
+ keep();out()});
 $('f').addEventListener('focusin',e=>{if('n'in e.target.dataset)e.target.select()});
-$('f').addEventListener('click',e=>{const a=e.target.dataset.add,d=e.target.dataset.del;
- if(a){S[a].push(a==='pieces'?{name:'',h:0,m:0,g:0,kg:num(S.t.kg)}:a==='labor'?{name:'',min:0,rate:15,once:false}:{name:'',qty:1,price:0});draw();keep();$(`${a}-${S[a].length-1}-name`).focus()}
+$('f').addEventListener('click',e=>{const a=e.target.dataset.add,d=e.target.dataset.del,df=e.target.dataset.delf;
+ if(e.target.id==='addF'){fil.push({id:'f'+Date.now().toString(36),name:'',price:0,g:1000});drawF();filChange();$(`fil-${fil.length-1}-name`).focus()}
+ if(df){const old=fil[df],was=S.pieces.map(p=>p.fil);fil.splice(+df,1);drawF();filChange();const o=$('okF');clearTimeout(filT);saveF().then(()=>{o.innerHTML='Quitado. <button type="button">Deshacer</button>';o.lastChild.onclick=()=>{fil.splice(+df,0,old);S.pieces.forEach((p,i)=>{if(was[i]===old.id&&!p.fil&&p.kg===perKg(old))p.fil=old.id});drawF();filChange()}})}
+ if(a){S[a].push(a==='pieces'?{name:'',h:0,m:0,g:0,kg:num(S.t.kg),...auto()}:a==='labor'?{name:'',min:0,rate:15,once:false}:{name:'',qty:1,price:0});draw();keep();$(`${a}-${S[a].length-1}-name`).focus()}
  if(d){const[k,i]=d.split('.');S[k].splice(+i,1);draw();keep()}});
 /* lectura del laminado */
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
@@ -172,7 +195,7 @@ async function take(files){for(const f of files){try{say('Leyendo '+(f.name||'la
   if(!rows.length){say(img?'No veo el tiempo ni los gramos en la captura. Haz una donde salga el panel completo.':'El archivo no lleva datos de laminado. Lamínalo en Bambu Studio y usa «Exportar la placa de impresión actual».',1);continue}
   if(/\(ejemplo\)$/.test(S.job)){S.pieces=[];S.job=''}
   S.pieces=S.pieces.filter(p=>p.name||num(p.g)||num(p.h)||num(p.m));
-  for(const{img:_,...r}of rows)S.pieces.push({kg:num(S.t.kg),...r});
+  for(const{img:_,...r}of rows)S.pieces.push({kg:num(S.t.kg),...r,...auto()});
   const r=rows[0],miss=rows.some(q=>!q.g)?' Faltan los gramos: escríbelos.':rows.some(q=>!q.h&&!q.m)?' Falta el tiempo: escríbelo.':'';
   draw();keep();say((rows.length>1?rows.length+' placas añadidas.':`Añadido: ${r.h} h ${r.m} min, ${show(r.g)} g.`)+miss+(img?' Compáralo con la captura.':''),!!miss)
  }catch(e){say(e.message?.startsWith('Aquí')?e.message:f.type.startsWith('image/')?'No he podido leer la captura. Prueba otra vez o escribe los datos a mano.':'No he podido abrir el archivo. ¿Está completo?',1)}}}
@@ -198,19 +221,20 @@ $('saveT').onclick=async()=>{tpl=copy({t:S.t,labor:S.labor,mats:S.mats});try{if(
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('txt').value);$('ok').textContent='Copiado. Pégalo en WhatsApp o en el correo.'}catch{$('txt').select();$('ok').textContent='Selecciona el texto de abajo y cópialo.'}};
 /* app instalada: enviar, copia de seguridad y uso sin conexión */
 if(navigator.share){$('share').hidden=false;$('share').onclick=()=>navigator.share({text:$('txt').value}).catch(()=>{})}
-$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tpl,quotes})],{type:'application/json'}));a.download='copia-presupuestos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tpl,quotes,fil})],{type:'application/json'}));a.download='copia-presupuestos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
 $('imp').onclick=()=>$('impf').click();
 $('impf').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.quotes)||!d.tpl?.t||!Array.isArray(d.tpl.labor)||!Array.isArray(d.tpl.mats))throw 0;
  const q=d.quotes.filter(x=>x?.id&&Array.isArray(x.pieces)&&Array.isArray(x.labor)&&Array.isArray(x.mats));tpl={t:{...BASE.t,...d.tpl.t},labor:d.tpl.labor,mats:d.tpl.mats};quotes=[...quotes.filter(x=>!q.some(y=>y.id===x.id)),...q];
- localStorage.setItem('ppto-tpl',JSON.stringify(tpl));$('okB').textContent=local()?`Copia restaurada: ${q.length} presupuestos.`:'No se ha podido guardar.';list()}catch{$('okB').textContent='Ese archivo no es una copia válida.'}e.target.value=''};
+ if(Array.isArray(d.fil)){fil=[...fil.filter(x=>!d.fil.some(y=>y.id===x.id)),...d.fil.filter(x=>x?.id)];drawF();filChange()}localStorage.setItem('ppto-tpl',JSON.stringify(tpl));$('okB').textContent=local()?`Copia restaurada: ${q.length} presupuestos.`:'No se ha podido guardar.';list()}catch{$('okB').textContent='Ese archivo no es una copia válida.'}e.target.value=''};
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* arranque */
-const start=d=>{let s=d?.S;try{const t=localStorage.getItem('ppto-tpl');if(t)tpl=JSON.parse(t);quotes=JSON.parse(localStorage.getItem('ppto-quotes')||'[]');s??=JSON.parse(localStorage.getItem('ppto-draft'))}catch{}
+const start=d=>{let s=d?.S;try{const t=localStorage.getItem('ppto-tpl');if(t)tpl=JSON.parse(t);quotes=JSON.parse(localStorage.getItem('ppto-quotes')||'[]');const l=JSON.parse(localStorage.getItem('ppto-fil'));if(Array.isArray(l))fil=l;s??=JSON.parse(localStorage.getItem('ppto-draft'))}catch{}
  if(s)touched=true;S=s?norm(s):demo();draw();list()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data);
 (async()=>{const d=await window.claude?.use?.('db');if(!d)return;
  try{const c=await d.doc('config/main').get();if(c.exists){tpl=copy(c.data());if(!touched){S=demo();draw()}}}catch{}
- let first=true;d.collection('quotes').onSnapshot(s=>{const l=s.docs.map(x=>({...copy(x.data()),id:x.id}));if(first&&!s.metadata?.fromCache){first=false;db=d;const mine=quotes.filter(q=>!l.some(x=>x.id===q.id));for(const q of mine)d.doc('quotes/'+q.id).set(q).catch(()=>{});try{localStorage.removeItem('ppto-quotes')}catch{}quotes=[...l,...mine]}else if(!first)quotes=l;list()},()=>{})})();
+ try{const c=await d.doc('config/filaments').get();if(c.exists&&!filNew&&Array.isArray(c.data().list)){fil=copy(c.data().list);draw()}}catch{}
+ let first=true;d.collection('quotes').onSnapshot(s=>{const l=s.docs.map(x=>({...copy(x.data()),id:x.id}));if(first&&!s.metadata?.fromCache){first=false;db=d;if(filNew)saveF();const mine=quotes.filter(q=>!l.some(x=>x.id===q.id));for(const q of mine)d.doc('quotes/'+q.id).set(q).catch(()=>{});try{localStorage.removeItem('ppto-quotes')}catch{}quotes=[...l,...mine]}else if(!first)quotes=l;list()},()=>{})})();
 
 }</script></body></html>
