@@ -238,7 +238,7 @@ function makePdf(logo){
  const c=calc(S),d=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),L=18,R=192,day=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toLocaleDateString('es-ES')};
  const ink=[28,22,18],dim=[112,100,92],fire=[176,74,12];let y=0;
  const T=(t,x,yy,{size=11,bold=0,col=ink,align='left'}={})=>{d.setFont('helvetica',bold?'bold':'normal').setFontSize(size).setTextColor(...col).text(plain(t),x,yy,{align})};
- const room=h=>{if(y+h>280){d.addPage();y=22}};
+ const room=h=>{if(y+h>274){d.addPage();y=22}};
  const line=(col=[222,212,204])=>{d.setDrawColor(...col).setLineWidth(.25).line(L,y,R,y)};
  d.setProperties({title:'Presupuesto',author:'La Forja de Morgana'});
  d.setFillColor(0,0,0).rect(0,0,210,66,'F');d.addImage(logo,'JPEG',L-4,2,62,62);
@@ -254,7 +254,7 @@ function makePdf(logo){
  y+=8;room(42);
  if(c.t.iva){T('Base',L+92,y,{col:dim});T(eur(c.net),R-6,y,{align:'right'});y+=6.5;T(`IVA (${show(c.t.iva)} %)`,L+92,y,{col:dim});T(eur(c.iva),R-6,y,{align:'right'});y+=6}
  d.setFillColor(0,0,0).rect(L+86,y,R-L-86,17,'F');T('Precio total',L+92,y+10.7,{size:12,col:[240,228,216]});T(eur(c.total),R-6,y+11.3,{size:19,bold:1,col:[255,190,96],align:'right'});
- const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);T('La Forja de Morgana',L,290,{size:9,col:dim});if(n>1)T(`${i} / ${n}`,R,290,{size:9,col:dim,align:'right'})}
+ const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);T('La Forja de Morgana',L,284,{size:11,bold:1});d.setFont('helvetica','normal').setFontSize(11).setTextColor(...fire).textWithLink('linktr.ee/laforjademorgana',L,289.5,{url:'https://linktr.ee/laforjademorgana'});if(n>1)T(`${i} / ${n}`,R,290,{size:9,col:dim,align:'right'})}
  return d.output('blob')}
 const pdfName=()=>('Presupuesto '+[S.job,S.client].map(plain).filter(Boolean).join(' - ')).replace(/[^\p{L}\p{N} ()._-]/gu,'').trim().slice(0,90)+'.pdf';
 $('pdf').onclick=async()=>{$('ok').textContent='Creando el PDF…';try{const b=makePdf(await prep());
