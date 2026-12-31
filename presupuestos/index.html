@@ -88,8 +88,7 @@ aside label{color:#dfe5ff}
 <button type="button" id="saveT">Guardar como mis tarifas</button> <span id="okT" role="status"></span>
 <h2>Presupuestos guardados</h2><input id="find" type="search" placeholder="Buscar por trabajo o cliente" aria-label="Buscar presupuestos" hidden>
 <ul id="saved"></ul><p class="dim" id="none">Todavía no hay ninguno.</p>
-<p class="dim">Todo se guarda solo en este dispositivo. Haz una copia de vez en cuando o para pasarlo a otro.</p>
-<button type="button" id="exp">Descargar copia</button> <button type="button" id="imp">Restaurar copia</button><input type="file" id="impf" hidden aria-label="Archivo de copia"> <span id="okB" role="status"></span>
+<p class="dim">Se guardan solo en este dispositivo.</p>
 </form>
 <aside><div id="res"><p class="t">Precio para el cliente</p><div id="total"></div><p id="sub"></p>
 <div id="stack"></div><div id="lines"></div>
@@ -264,13 +263,8 @@ $('pdf').onclick=async()=>{$('ok').textContent='Creando el PDF…';try{const b=m
  else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=pdfName();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
  $('ok').textContent='PDF listo: '+pdfName()}catch(e){$('ok').textContent=/declin|cancel|denied/i.test(e?.code||'')?'Descarga cancelada.':'No se ha podido crear el PDF. Prueba otra vez.'}};
 setTimeout(()=>prep().catch(()=>{}),1500);
-/* app instalada: enviar, copia de seguridad y uso sin conexión */
+/* app instalada: enviar y uso sin conexión */
 if(navigator.canShare?.({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]})){$('share').hidden=false;$('share').onclick=async()=>{try{const f=new File([makePdf(await prep())],pdfName(),{type:'application/pdf'});await navigator.share({files:[f]})}catch(e){if(e?.name!=='AbortError')$('ok').textContent='No se ha podido enviar. Descarga el PDF y compártelo desde el móvil.'}}}
-$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tpl,quotes,fil})],{type:'application/json'}));a.download='copia-presupuestos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
-$('imp').onclick=()=>$('impf').click();
-$('impf').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.quotes)||!d.tpl?.t||!Array.isArray(d.tpl.labor)||!Array.isArray(d.tpl.mats))throw 0;
- const q=d.quotes.filter(x=>x?.id&&Array.isArray(x.pieces)&&Array.isArray(x.labor)&&Array.isArray(x.mats));tpl={t:{...BASE.t,...d.tpl.t},labor:d.tpl.labor,mats:d.tpl.mats};quotes=[...quotes.filter(x=>!q.some(y=>y.id===x.id)),...q];
- if(Array.isArray(d.fil)){fil=[...fil.filter(x=>!d.fil.some(y=>y.id===x.id)),...d.fil.filter(x=>x?.id)];drawF();filChange()}localStorage.setItem('ppto-tpl',JSON.stringify(tpl));$('okB').textContent=local()?`Copia restaurada: ${q.length} presupuestos.`:'No se ha podido guardar.';list()}catch{$('okB').textContent='Ese archivo no es una copia válida.'}e.target.value=''};
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* arranque */
