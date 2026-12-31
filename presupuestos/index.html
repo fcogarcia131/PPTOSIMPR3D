@@ -176,7 +176,7 @@ async function unzip(buf,want){const v=new DataView(buf),n=buf.byteLength;let e=
    return m?new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():b.text()}
   p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true)}return null}
 const split=(s,x)=>{const m=Math.round(s/60);return{h:Math.floor(m/60),m:m%60,...x}};
-async function read3mf(f){const x=await unzip(await f.arrayBuffer(),'Metadata/slice_info.config'),base=f.name.replace(/(\.gcode)?\.3mf$/i,'');
+async function read3mf(f){const x=await unzip(await f.arrayBuffer(),'Metadata/slice_info.config'),base=f.name.replace(/(\.gcode)?\.3mf(\.\w+)?$/i,'');
  const doc=x&&new DOMParser().parseFromString(x,'text/xml'),pl=[...(doc?.querySelectorAll('plate')||[])];
  return pl.map(p=>{const g=k=>p.querySelector(`metadata[key="${k}"]`)?.getAttribute('value'),fs=[...p.querySelectorAll('filament')];
   const w=num(g('weight'))||fs.reduce((a,q)=>a+num(q.getAttribute('used_g')),0),types=[...new Set(fs.map(q=>q.getAttribute('type')).filter(Boolean))];
@@ -190,8 +190,8 @@ async function readImg(f){const s=await window.claude?.use?.('sample');if(!s||!(
  if(!j||(j.gramos==null&&j.horas==null&&j.minutos==null))return[];
  const g=num(j.gramos),c=num(j.coste);return[{name:'',h:num(j.horas),m:num(j.minutos),g,...(g&&c?{kg:r2(c/g*1000)}:{}),img:1}]}
 async function take(files){for(const f of files){try{say('Leyendo '+(f.name||'la captura')+'…');
-  const img=f.type.startsWith('image/'),rows=img?await readImg(f):/\.3mf$/i.test(f.name)?await read3mf(f):/\.gcode$/i.test(f.name)?await readG(f):null;
-  if(!rows){say('Ese tipo de archivo no lo sé leer. Usa .gcode.3mf o .gcode.',1);continue}
+  const img=f.type.startsWith('image/'),rows=img?await readImg(f):await f.slice(0,2).text()==='PK'?await read3mf(f):await readG(f);
+  if(!img&&!rows.length&&!/3mf|gcode/i.test(f.name)){say('Ese archivo no es un laminado. Busca el que acaba en .gcode.3mf.',1);continue}
   if(!rows.length){say(img?'No veo el tiempo ni los gramos en la captura. Haz una donde salga el panel completo.':'El archivo no lleva datos de laminado. Lamínalo en Bambu Studio y usa «Exportar la placa de impresión actual».',1);continue}
   if(/\(ejemplo\)$/.test(S.job)){S.pieces=[];S.job=''}
   S.pieces=S.pieces.filter(p=>p.name||num(p.g)||num(p.h)||num(p.m));
