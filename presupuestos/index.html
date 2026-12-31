@@ -113,8 +113,8 @@ const blank=()=>({id:null,job:'',client:'',units:1,pieces:[{name:'',h:0,m:0,g:0,
 const demo=()=>({...blank(),...copy(tpl),job:'Cabeza de figura (ejemplo)',pieces:[{name:'Cabeza',h:14,m:15,g:60.14,kg:26.94}]});
 function calc(s){
  const u=Math.max(1,Math.round(num(s.units))),t=Object.fromEntries(RATES.map(([k])=>[k,num(s.t[k])]));
- let fil=0,hrs=0,lab=0,mat=0,mins=0;
- for(const p of s.pieces){fil+=num(p.g)/1000*num(p.kg)*u;hrs+=(num(p.h)+num(p.m)/60)*u}
+ let fil=0,gr=0,hrs=0,lab=0,mat=0,mins=0;
+ for(const p of s.pieces){gr+=num(p.g)*u;fil+=num(p.g)/1000*num(p.kg)*u;hrs+=(num(p.h)+num(p.m)/60)*u}
  for(const l of s.labor){const m=num(l.min)*(l.once?1:u);mins+=m;lab+=m/60*num(l.rate)}
  for(const m of s.mats)mat+=num(m.qty)*num(m.price)*u;
  const luz=hrs*t.w/1000*t.kwh,wear=hrs*t.wear,fail=(fil+luz+wear)*t.fail/100,cost=fil+luz+wear+fail+lab+mat;
@@ -123,7 +123,7 @@ function calc(s){
  if(t.round>0)total=r2(Math.ceil(r2(total/t.round)-1e-9)*t.round);
  if(total<r2(net*(1+t.iva/100)))total=r2(total+t.round);
  net=r2(total/(1+t.iva/100));
- return{u,t,fil,hrs,mins,lab,mat,luz,wear,fail,cost,net,total,iva:r2(total-net),profit:net-t.ship-cost}}
+ return{u,t,fil,gr,hrs,mins,lab,mat,luz,wear,fail,cost,net,total,iva:r2(total-net),profit:net-t.ship-cost}}
 const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+m%60+' min'};
 function out(){
  const c=calc(S),big=[['Beneficio',Math.max(0,c.profit),'#ffffff'],['Mano de obra',c.lab,'#ffd23f'],['Materiales y extras',c.mat,'#ff9a7f'],['Filamento',c.fil,'#7fe0d2'],['Luz, desgaste y fallos',c.luz+c.wear+c.fail,'#b9c5ff'],['Envío',c.t.ship,'#f3b6e2']].filter(x=>x[1]>=.005),sum=big.reduce((a,x)=>a+x[1],0)||1;
@@ -133,7 +133,7 @@ function out(){
  $('lines').innerHTML=[['Base sin IVA',eur(c.net)],['IVA '+show(c.t.iva)+' %',eur(c.iva)],['Coste total, con tu trabajo',eur(c.cost)],[c.profit<-.005?'Pierdes':'Te queda (trabajo + beneficio)',eur(c.profit<-.005?-c.profit:c.lab+c.profit)],['Máquina',hm(c.hrs)],['Tu tiempo',hm(c.mins/60)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
  $('mats').querySelectorAll('output').forEach((o,i)=>o.textContent=eur(num(S.mats[i].qty)*num(S.mats[i].price)));
  const dur=m=>{m=Math.round(m);const h=Math.floor(m/60);return[h&&h+' h',(m%60||!h)&&m%60+' min'].filter(Boolean).join(' ')},works=S.labor.filter(l=>num(l.min)>0).map(l=>`- ${l.name||'Otros trabajos'}: ${dur(num(l.min)*(l.once?1:c.u))}`);
- $('txt').value=[S.client?`Hola, ${S.client}:`:'Hola:','',`Presupuesto: ${S.job||'impresión 3D'}`,`Unidades: ${c.u}`,'Incluye: impresión 3D'+(c.t.ship?' y envío':''),...(works.length?['','Horas de trabajo:',...works,`Total de trabajo: ${dur(c.mins)}`]:[]),'',...(c.t.iva?[`Base: ${eur(c.net)}`,`IVA (${show(c.t.iva)} %): ${eur(c.iva)}`]:[]),`Precio total: ${eur(c.total)}`,...(c.t.days?['',`Presupuesto válido durante ${show(c.t.days)} días.`]:[])].join('\n');
+ $('txt').value=[S.client?`Hola, ${S.client}:`:'Hola:','',`Presupuesto: ${S.job||'impresión 3D'}`,`Unidades: ${c.u}`,'Incluye: impresión 3D'+(c.t.ship?' y envío':''),...(c.hrs||c.gr?['','Impresión:',...(c.hrs?[`- Tiempo de impresión: ${dur(c.hrs*60)}`]:[]),...(c.gr?[`- Filamento: ${c.gr.toLocaleString('es-ES',{maximumFractionDigits:1})} g`]:[])]:[]),...(works.length?['','Horas de trabajo:',...works,`Total de trabajo: ${dur(c.mins)}`]:[]),'',...(c.t.iva?[`Base: ${eur(c.net)}`,`IVA (${show(c.t.iva)} %): ${eur(c.iva)}`]:[]),`Precio total: ${eur(c.total)}`,...(c.t.days?['',`Presupuesto válido durante ${show(c.t.days)} días.`]:[])].join('\n');
 }
 const inp=(p,l,v,n=1)=>`<label>${l}<input id="${p.replace(/\./g,'-')}" data-p="${p}" ${n?'data-n class="n" inputmode="decimal"':''} value="${esc(show(v))}"></label>`;
 const del=(k,i)=>`<button type="button" class="x" data-del="${k}.${i}" aria-label="Quitar fila ${i+1}">×</button>`;
