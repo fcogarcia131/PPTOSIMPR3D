@@ -26,6 +26,7 @@ label{display:block;font-size:14px;color:var(--dim)}label input,label select{col
 button{cursor:pointer;background:none;border:1px solid var(--line);padding:8px 14px;font-weight:500}
 button:hover{border-color:currentColor}
 .add{border:0;color:var(--act);padding-inline:0}
+.ld{grid-column:1/-1;justify-self:start;margin-top:-8px;font-size:15px}
 .x{border:0;padding:0;color:var(--dim);font-size:22px;width:44px}
 #drop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border:2px dashed var(--act);border-radius:14px;padding:18px;margin-top:20px}
 #drop.over{background:color-mix(in srgb,var(--act) 14%,transparent)}
@@ -71,7 +72,7 @@ aside label{color:#dfe5ff}
 <main><form id="f" autocomplete="off">
 <h1>Presupuestos de impresión 3D</h1>
 <div class="top"><label>Trabajo<input id="q-job" data-p="job"></label><label>Cliente<input id="q-client" data-p="client"></label><label>Unidades<input id="q-units" class="n" inputmode="numeric" data-p="units" data-n></label></div>
-<div id="drop"><p><b>Carga el laminado.</b><br><span class="dim">Sirve el .gcode.3mf de «Exportar la placa de impresión actual», o un .gcode. También puedes escribir los datos abajo.</span></p><button type="button" id="pick">Elegir archivo</button><input type="file" id="file" multiple hidden></div>
+<div id="drop"><p><b>Carga uno o varios laminados.</b><br><span class="dim">Cada placa se añade en su fila. Sirve el .gcode.3mf de «Exportar la placa de impresión actual», o un .gcode. También puedes escribir los datos abajo.</span></p><button type="button" id="pick">Elegir archivos</button><input type="file" id="file" multiple hidden></div>
 <p id="msg" role="status"></p>
 <h2>Impresión</h2><p class="dim">Una fila por placa. Tiempo total y gramos totales, con soportes incluidos, para una unidad. Elige el filamento y el €/kg sale del precio de tu rollo.</p>
 <div id="pieces"></div><button type="button" class="add" data-add="pieces">+ Añadir placa</button>
@@ -148,7 +149,7 @@ async function saveF(){try{if(db)await db.doc('config/filaments').set({list:copy
 const auto=()=>{const u=fil.filter(perKg);return u.length===1?{fil:u[0].id,kg:perKg(u[0])}:{fil:''}};
 function draw(){
  for(const k of['job','client','units'])$('q-'+k).value=show(S[k]);
- $('pieces').innerHTML=S.pieces.map((p,i)=>`<div class="row pi">${inp(`pieces.${i}.name`,'Placa o pieza',p.name,0)+`<label>Filamento<select id="pieces-${i}-fil" data-p="pieces.${i}.fil">${opts(p)}</select></label>`+inp(`pieces.${i}.h`,'Horas',p.h)+inp(`pieces.${i}.m`,'Min',p.m)+inp(`pieces.${i}.g`,'Gramos',p.g)+inp(`pieces.${i}.kg`,'€/kg',p.kg)+del('pieces',i)}</div>`).join('');
+ $('pieces').innerHTML=S.pieces.map((p,i)=>`<div class="row pi">${inp(`pieces.${i}.name`,'Placa o pieza',p.name,0)+`<label>Filamento<select id="pieces-${i}-fil" data-p="pieces.${i}.fil">${opts(p)}</select></label>`+inp(`pieces.${i}.h`,'Horas',p.h)+inp(`pieces.${i}.m`,'Min',p.m)+inp(`pieces.${i}.g`,'Gramos',p.g)+inp(`pieces.${i}.kg`,'€/kg',p.kg)+del('pieces',i)}<button type="button" class="add ld" data-load="${i}">${num(p.g)||num(p.h)||num(p.m)?'Cambiar laminado':'Cargar laminado de esta placa'}</button></div>`).join('');
  $('labor').innerHTML=S.labor.map((p,i)=>`<div class="row la">${inp(`labor.${i}.name`,'Tarea',p.name,0)+inp(`labor.${i}.min`,'Min',p.min)+inp(`labor.${i}.rate`,'€/h',p.rate)}<label>Se cobra<select id="labor-${i}-once" data-p="labor.${i}.once"><option value="">Por unidad</option><option value="1" ${p.once?'selected':''}>Por encargo</option></select></label>${del('labor',i)}</div>`).join('');
  $('mats').innerHTML=S.mats.map((p,i)=>`<div class="row ma">${inp(`mats.${i}.name`,'Material',p.name,0)+inp(`mats.${i}.qty`,'Cantidad',p.qty)+inp(`mats.${i}.price`,'€ cada uno',p.price)}<output></output>${del('mats',i)}</div>`).join('');
  $('rates').innerHTML=RATES.map(([k,l])=>inp('t.'+k,l,S.t[k])).join('');drawF();out()}
@@ -163,6 +164,7 @@ $('f').addEventListener('input',e=>{const q=e.target.dataset.f;if(q){const[i,k]=
  keep();out()});
 $('f').addEventListener('focusin',e=>{if('n'in e.target.dataset)e.target.select()});
 $('f').addEventListener('click',e=>{const a=e.target.dataset.add,d=e.target.dataset.del,df=e.target.dataset.delf;
+ if(e.target.dataset.load){dest=S.pieces[e.target.dataset.load];$('file').click()}
  if(e.target.id==='addF'){fil.push({id:'f'+Date.now().toString(36),name:'',price:0,g:1000});drawF();filChange();$(`fil-${fil.length-1}-name`).focus()}
  if(df){const old=fil[df],was=S.pieces.map(p=>p.fil);fil.splice(+df,1);drawF();filChange();const o=$('okF');clearTimeout(filT);saveF().then(()=>{o.innerHTML='Quitado. <button type="button">Deshacer</button>';o.lastChild.onclick=()=>{fil.splice(+df,0,old);S.pieces.forEach((p,i)=>{if(was[i]===old.id&&!p.fil&&p.kg===perKg(old))p.fil=old.id});drawF();filChange()}})}
  if(a){S[a].push(a==='pieces'?{name:'',h:0,m:0,g:0,kg:num(S.t.kg),...auto()}:a==='labor'?{name:'',min:0,rate:15,once:false}:{name:'',qty:1,price:0});draw();keep();$(`${a}-${S[a].length-1}-name`).focus()}
@@ -189,19 +191,25 @@ async function readImg(f){const s=await window.claude?.use?.('sample');if(!s||!(
  const j=await s.json('La imagen es una captura del laminador Bambu Studio (panel «Resultado del corte» / Slicing Result). Copia solo cifras que se vean; no estimes. Devuelve JSON: {"horas":n|null,"minutos":n|null,"gramos":n|null,"coste":n|null}. El tiempo es el TIEMPO TOTAL (si pone días, pásalos a horas), los gramos el TOTAL con soportes y purga de todos los filamentos, el coste el total. null si no se ve.',{images:[f]});
  if(!j||(j.gramos==null&&j.horas==null&&j.minutos==null))return[];
  const g=num(j.gramos),c=num(j.coste);return[{name:'',h:num(j.horas),m:num(j.minutos),g,...(g&&c?{kg:r2(c/g*1000)}:{}),img:1}]}
-async function take(files){for(const f of files){try{say('Leyendo '+(f.name||'la captura')+'…');
-  const img=f.type.startsWith('image/'),rows=img?await readImg(f):await f.slice(0,2).text()==='PK'?await read3mf(f):await readG(f);
-  if(!img&&!rows.length&&!/3mf|gcode/i.test(f.name)){say('Ese archivo no es un laminado. Busca el que acaba en .gcode.3mf.',1);continue}
-  if(!rows.length){say(img?'No veo el tiempo ni los gramos en la captura. Haz una donde salga el panel completo.':'El archivo no lleva datos de laminado. Lamínalo en Bambu Studio y usa «Exportar la placa de impresión actual».',1);continue}
-  if(/\(ejemplo\)$/.test(S.job)){S.pieces=[];S.job=''}
-  S.pieces=S.pieces.filter(p=>p.name||num(p.g)||num(p.h)||num(p.m));
-  for(const{img:_,...r}of rows)S.pieces.push({kg:num(S.t.kg),...r,...auto()});
-  const r=rows[0],miss=rows.some(q=>!q.g)?' Faltan los gramos: escríbelos.':rows.some(q=>!q.h&&!q.m)?' Falta el tiempo: escríbelo.':'';
-  draw();keep();say((rows.length>1?rows.length+' placas añadidas.':`Añadido: ${r.h} h ${r.m} min, ${show(r.g)} g.`)+miss+(img?' Compáralo con la captura.':''),!!miss)
- }catch(e){say(e.message?.startsWith('Aquí')?e.message:f.type.startsWith('image/')?'No he podido leer la captura. Prueba otra vez o escribe los datos a mano.':'No he podido abrir el archivo. ¿Está completo?',1)}}}
-$('pick').onclick=()=>$('file').click();$('file').onchange=e=>{const l=[...e.target.files];e.target.value='';take(l)};
+/* sin destino añade placas; con destino rellena esa fila y respeta su nombre y su filamento */
+async function take(files,dest){let n=0,last,hasImg=false,miss='';const errs=[];
+ for(const f of files){const img=f.type.startsWith('image/'),who=files.length>1?(f.name||'Captura')+': ':'';try{say('Leyendo '+(f.name||'la captura')+'…');
+  const rows=img?await readImg(f):await f.slice(0,2).text()==='PK'?await read3mf(f):await readG(f);
+  if(!rows.length){errs.push(who+(img?'No veo el tiempo ni los gramos en la captura. Haz una donde salga el panel completo.':/3mf|gcode/i.test(f.name)?'El archivo no lleva datos de laminado. Lamínalo en Bambu Studio y usa «Exportar la placa de impresión actual».':'Ese archivo no es un laminado. Busca el que acaba en .gcode.3mf.'));continue}
+  if(/\(ejemplo\)$/.test(S.job)){if(!dest)S.pieces=[];S.job=''}
+  let at=S.pieces.indexOf(dest);
+  if(!dest)S.pieces=S.pieces.filter(p=>p.name||num(p.g)||num(p.h)||num(p.m));
+  rows.forEach(({img:_,...q},i)=>{if(i===0&&at>=0){const p=S.pieces[at];q.src=q.name;if(p.name&&p.name!==p.src)delete q.name;if(p.fil)delete q.kg;Object.assign(p,q)}
+   else{const p={kg:num(S.t.kg),...q,src:q.name,...auto()};at>=0?S.pieces.splice(++at,0,p):S.pieces.push(p)}});
+  dest=null;n+=rows.length;last=rows[0];hasImg||=img;
+  if(rows.some(q=>!q.g))miss=' Faltan los gramos: escríbelos.';else if(rows.some(q=>!q.h&&!q.m))miss=' Falta el tiempo: escríbelo.';
+  draw();keep();
+ }catch(e){errs.push(who+(e.message?.startsWith('Aquí')?e.message:img?'No he podido leer la captura. Prueba otra vez o escribe los datos a mano.':'No he podido abrir el archivo. ¿Está completo?'))}}
+ say([n?(n>1?n+' placas cargadas.':`Cargado: ${last.h} h ${last.m} min, ${show(last.g)} g.`)+miss+(hasImg?' Compáralo con la captura.':''):'',...errs].filter(Boolean).join(' '),!!(miss||errs.length))}
+let dest=null;
+$('pick').onclick=()=>{dest=null;$('file').click()};$('file').onchange=e=>{const l=[...e.target.files],d=dest;dest=null;e.target.value='';if(l.length)take(l,d)};
 addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over')});
-addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');take([...e.dataTransfer.files])});
+addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');const w=e.target.closest?.('.pi'),l=[...e.dataTransfer.files];if(l.length)take(l,w?S.pieces[[...$('pieces').children].indexOf(w)]:null)});
 addEventListener('paste',e=>{const l=[...e.clipboardData.files];if(l.length){e.preventDefault();take(l)}});
 /* guardar */
 const local=()=>{try{localStorage.setItem('ppto-quotes',JSON.stringify(quotes));return true}catch{return false}};
