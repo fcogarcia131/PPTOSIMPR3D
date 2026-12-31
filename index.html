@@ -1,361 +1,216 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora Impresión 3D</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<html lang="es"><head><meta charset="utf-8">
+<title>Presupuestos de impresión 3D</title>
+<meta name="claude:search" content="Calculadora de presupuestos para impresión 3D. Lee tiempo y gramos de un archivo laminado de Bambu Studio, suma mano de obra, pintura, materiales, luz, margen e IVA, y da el precio final con un texto listo para enviar al cliente. Guarda tarifas y presupuestos. Formulario a la izquierda y panel azul con el precio y el desglose en capas de colores a la derecha.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Presupuestos"><meta name="theme-color" content="#1437c8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1120);--ink:light-dark(#12162b,#eef0fb);--dim:light-dark(#565c78,#a9afcc);--line:light-dark(#c9cde0,#3a4060);--field:light-dark(#fff,#181c30);--blue:light-dark(#1437c8,#1a37b4);--act:light-dark(#1437c8,#9db0ff);--hot:#ff6b4a;--bad:light-dark(#b3261e,#ff9d8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);min-height:100vh}
+form{padding:32px clamp(16px,4vw,56px) 56px;max-width:860px;width:100%;justify-self:end}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.05;margin:0 0 20px;font-weight:700}
+h2{font-size:21px;margin:36px 0 4px;font-weight:700}
+p{margin:0 0 12px;max-width:65ch}.dim{color:var(--dim);font-size:14px}
+input,select,textarea,button{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+input,select,textarea{width:100%;background:var(--field);border:1px solid var(--line);padding:8px 10px}
+input.n{text-align:right;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+label{display:block;font-size:14px;color:var(--dim)}label input,label select{color:var(--ink);font-size:16px;margin-top:4px}
+button{cursor:pointer;background:none;border:1px solid var(--line);padding:8px 14px;font-weight:500}
+button:hover{border-color:currentColor}
+.add{border:0;color:var(--act);padding-inline:0}
+.x{border:0;padding:0;color:var(--dim);font-size:22px;width:44px}
+#drop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border:2px dashed var(--act);border-radius:14px;padding:18px;margin-top:20px}
+#drop.over{background:color-mix(in srgb,var(--act) 14%,transparent)}
+#drop p{margin:0;flex:1 1 260px}
+#pick{background:var(--blue);color:#fff;border-color:var(--blue)}
+#msg{margin:10px 0 0;min-height:1.45em;font-weight:500}#msg.bad{color:var(--bad)}
+.top{display:grid;grid-template-columns:2fr 2fr 90px;gap:12px}
+.row{display:grid;gap:8px;align-items:end;margin-top:10px}
+.pi{grid-template-columns:minmax(0,1fr) 62px 62px 84px 84px 44px}
+.la{grid-template-columns:minmax(0,1fr) 70px 70px 146px 44px}
+.ma{grid-template-columns:minmax(0,1fr) 74px 90px 74px 44px}
+.row output{font-variant-numeric:tabular-nums;text-align:right;padding:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 12px;align-items:end;margin:12px 0}
+aside{background:var(--blue);color:#fff}
+#res{position:sticky;top:0;padding:32px 28px;max-width:400px}
+#res .t{font-size:17px;margin:0}
+#total{font-size:clamp(46px,5vw,60px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+#sub{margin:6px 0 20px;color:#dfe5ff}
+#stack{border-bottom:10px solid #0a1d73}
+#stack div{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:0 12px;min-height:26px;color:#12162b;font-size:15px;font-weight:500;background-image:repeating-linear-gradient(0deg,rgb(0 0 0/.09) 0 1px,transparent 1px 5px);border-radius:4px}
+#stack b{font-variant-numeric:tabular-nums;font-weight:500}
+#lines{margin:14px 0;font-size:15px}#lines div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+#lines b{font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{border-color:#8fa2f0;flex:1 1 130px}
+.acts #copy{background:#fff;color:#1437c8;border-color:#fff;flex-basis:100%}
+#ok{min-height:1.45em;margin:10px 0 0;font-size:15px}
+#txt{color:#fff;background:#0f2a9c;border-color:#8fa2f0;margin-top:10px;font-size:15px;height:190px}
+aside label{color:#dfe5ff}
+#bar{display:none}
+#saved li{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+#saved{list-style:none;padding:0;margin:8px 0}#saved small{display:block;color:var(--dim);font-size:14px}
+@media(max-width:860px){main{display:block}form{max-width:none;padding-bottom:36px}#res{max-width:none;position:static;padding:28px 16px 100px}
+#bar{display:flex;position:fixed;inset:auto 0 0;background:#0a1d73;color:#fff;padding:8px 16px;justify-content:space-between;align-items:center;z-index:2;font-size:15px}#bar b{font-size:24px;margin-left:8px}#bar a{color:#fff;padding:10px 0}}
+@media(max-width:600px){.top{grid-template-columns:1fr 1fr}.top label:first-child{grid-column:1/-1}
+.row{border-top:1px solid var(--line);padding-top:10px}.row>:first-child{grid-column:1/-2;grid-row:1}.row .x{grid-column:-2;grid-row:1}
+.pi{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1fr) 44px}.pi>:nth-child(5){grid-column:4/-1}
+.la{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 44px}.la>:nth-child(4){grid-column:3/-1}
+.ma{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}.ma output{grid-column:3/-1}}
+</style></head><body>
+<main><form id="f" autocomplete="off">
+<h1>Presupuestos de impresión 3D</h1>
+<div class="top"><label>Trabajo<input id="q-job" data-p="job"></label><label>Cliente<input id="q-client" data-p="client"></label><label>Unidades<input id="q-units" class="n" inputmode="numeric" data-p="units" data-n></label></div>
+<div id="drop"><p><b>Carga el laminado.</b><br><span class="dim">Sirve el .gcode.3mf de «Exportar la placa de impresión actual», o un .gcode. También puedes escribir los datos abajo.</span></p><button type="button" id="pick">Elegir archivo</button><input type="file" id="file" multiple hidden></div>
+<p id="msg" role="status"></p>
+<h2>Impresión</h2><p class="dim">Una fila por placa. Tiempo total y gramos totales, con soportes incluidos, para una unidad.</p>
+<div id="pieces"></div><button type="button" class="add" data-add="pieces">+ Añadir placa</button>
+<h2>Mano de obra</h2><p class="dim">«Por encargo» se cobra una sola vez aunque hagas varias unidades, como el diseño.</p>
+<div id="labor"></div><button type="button" class="add" data-add="labor">+ Añadir tarea</button>
+<h2>Materiales y extras</h2><p class="dim">Cantidad por unidad fabricada.</p>
+<div id="mats"></div><button type="button" class="add" data-add="mats">+ Añadir material</button>
+<h2>Tarifas y margen</h2><p class="dim">Los valores de partida son supuestos. Pon los tuyos y pulsa «Guardar como mis tarifas»: se usarán en cada presupuesto nuevo, junto con tus tareas y precios de materiales.</p>
+<div class="grid" id="rates"></div>
+<button type="button" id="saveT">Guardar como mis tarifas</button> <span id="okT" role="status"></span>
+<h2>Presupuestos guardados</h2><input id="find" type="search" placeholder="Buscar por trabajo o cliente" aria-label="Buscar presupuestos" hidden>
+<ul id="saved"></ul><p class="dim" id="none">Todavía no hay ninguno.</p>
+<p class="dim">Todo se guarda solo en este dispositivo. Haz una copia de vez en cuando o para pasarlo a otro.</p>
+<button type="button" id="exp">Descargar copia</button> <button type="button" id="imp">Restaurar copia</button><input type="file" id="impf" hidden aria-label="Archivo de copia"> <span id="okB" role="status"></span>
+</form>
+<aside><div id="res"><p class="t">Precio para el cliente</p><div id="total"></div><p id="sub"></p>
+<div id="stack"></div><div id="lines"></div>
+<div class="acts"><button type="button" id="copy">Copiar texto para el cliente</button><button type="button" id="save">Guardar</button><button type="button" id="share" hidden>Enviar</button><button type="button" id="new">Nuevo</button></div>
+<p id="ok" role="status"></p>
+<label for="txt">Texto que recibe el cliente, sin tus costes</label><textarea id="txt" readonly></textarea></div></aside></main>
+<div id="bar"><span>Total<b id="bt"></b></span><a href="#res">Ver desglose</a></div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=o=>JSON.parse(JSON.stringify(o));
+const num=v=>{if(typeof v==='number')return isFinite(v)&&v>0?v:0;let s=String(v??'').replace(/[^\d.,]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0};
+const show=v=>typeof v==='number'?String(v).replace('.',','):v??'';
+const eur=v=>v.toLocaleString('es-ES',{style:'currency',currency:'EUR',useGrouping:'always'});
+const r2=v=>Math.round((v+1e-9)*100)/100;
+const RATES=[['kg','Filamento, €/kg'],['w','Consumo impresora, W'],['kwh','Luz, €/kWh'],['wear','Desgaste máquina, €/h'],['fail','Fallos de impresión, %'],['margin','Beneficio sobre coste, %'],['disc','Descuento, %'],['min','Precio mínimo sin IVA, €'],['ship','Envío sin IVA, €'],['iva','IVA, %'],['round','Redondear hacia arriba a, €'],['days','Validez, días']];
+const BASE={t:{kg:26.94,w:95,kwh:.2,wear:.15,fail:10,margin:30,disc:0,min:0,ship:0,iva:21,round:1,days:15},
+labor:[['Diseño o ajuste del modelo',0,18,1],['Laminado y preparación',10,15,1],['Quitar soportes y lijar',30,15,0],['Imprimación',10,15,0],['Pintura',90,18,0],['Montaje y embalaje',10,15,0]].map(([name,min,rate,once])=>({name,min,rate,once:!!once})),
+mats:[['Imprimación',1,1],['Pinturas acrílicas',1,2],['Barniz',1,.5],['Caja y protección',1,1.5]].map(([name,qty,price])=>({name,qty,price}))};
+let tpl=copy(BASE),S,touched=false,db=null,quotes=[],lost=null;
+const blank=()=>({id:null,job:'',client:'',units:1,pieces:[{name:'',h:0,m:0,g:0,kg:tpl.t.kg}],...copy(tpl),labor:tpl.labor.map(x=>({...x,min:0})),mats:tpl.mats.map(x=>({...x,qty:0}))});
+const demo=()=>({...blank(),...copy(tpl),job:'Cabeza de figura (ejemplo)',pieces:[{name:'Cabeza',h:14,m:15,g:60.14,kg:26.94}]});
+function calc(s){
+ const u=Math.max(1,Math.round(num(s.units))),t=Object.fromEntries(RATES.map(([k])=>[k,num(s.t[k])]));
+ let fil=0,hrs=0,lab=0,mat=0,mins=0;
+ for(const p of s.pieces){fil+=num(p.g)/1000*num(p.kg)*u;hrs+=(num(p.h)+num(p.m)/60)*u}
+ for(const l of s.labor){const m=num(l.min)*(l.once?1:u);mins+=m;lab+=m/60*num(l.rate)}
+ for(const m of s.mats)mat+=num(m.qty)*num(m.price)*u;
+ const luz=hrs*t.w/1000*t.kwh,wear=hrs*t.wear,fail=(fil+luz+wear)*t.fail/100,cost=fil+luz+wear+fail+lab+mat;
+ let net=Math.max(cost*(1+t.margin/100)*(1-Math.min(t.disc,100)/100),cost>0?t.min:0)+t.ship;
+ let total=r2(net*(1+t.iva/100));
+ if(t.round>0)total=r2(Math.ceil(r2(total/t.round)-1e-9)*t.round);
+ if(total<r2(net*(1+t.iva/100)))total=r2(total+t.round);
+ net=r2(total/(1+t.iva/100));
+ return{u,t,fil,hrs,mins,lab,mat,luz,wear,fail,cost,net,total,iva:r2(total-net),profit:net-t.ship-cost}}
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+m%60+' min'};
+function out(){
+ const c=calc(S),big=[['Beneficio',Math.max(0,c.profit),'#ffffff'],['Mano de obra',c.lab,'#ffd23f'],['Materiales y extras',c.mat,'#ff9a7f'],['Filamento',c.fil,'#7fe0d2'],['Luz, desgaste y fallos',c.luz+c.wear+c.fail,'#b9c5ff'],['Envío',c.t.ship,'#f3b6e2']].filter(x=>x[1]>=.005),sum=big.reduce((a,x)=>a+x[1],0)||1;
+ $('total').textContent=$('bt').textContent=eur(c.total);
+ $('sub').textContent=(c.t.iva?'IVA incluido':'Sin IVA')+(c.u>1?' · '+eur(c.total/c.u)+' por unidad':'');
+ $('stack').innerHTML=big.map(([n,v,k])=>`<div style="background-color:${k};height:${26+v/sum*170}px"><span>${n}</span><b>${eur(v)}</b></div>`).join('');
+ $('lines').innerHTML=[['Base sin IVA',eur(c.net)],['IVA '+show(c.t.iva)+' %',eur(c.iva)],['Coste total, con tu trabajo',eur(c.cost)],[c.profit<-.005?'Pierdes':'Te queda (trabajo + beneficio)',eur(c.profit<-.005?-c.profit:c.lab+c.profit)],['Máquina',hm(c.hrs)],['Tu tiempo',hm(c.mins/60)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+ $('mats').querySelectorAll('output').forEach((o,i)=>o.textContent=eur(num(S.mats[i].qty)*num(S.mats[i].price)));
+ const works=S.labor.filter(l=>num(l.min)>0&&l.name).map(l=>l.name.toLowerCase());
+ $('txt').value=[S.client?`Hola, ${S.client}:`:'Hola:','',`Presupuesto: ${S.job||'impresión 3D'}`,`Unidades: ${c.u}`,works.length?'Incluye: impresión 3D, '+works.join(', ')+(c.t.ship?', envío':''):'Incluye: impresión 3D'+(c.t.ship?', envío':''),'',...(c.t.iva?[`Base: ${eur(c.net)}`,`IVA (${show(c.t.iva)} %): ${eur(c.iva)}`]:[]),`Total: ${eur(c.total)}`,...(c.t.days?['',`Presupuesto válido durante ${show(c.t.days)} días.`]:[])].join('\n');
+}
+const inp=(p,l,v,n=1)=>`<label>${l}<input id="${p.replace(/\./g,'-')}" data-p="${p}" ${n?'data-n class="n" inputmode="decimal"':''} value="${esc(show(v))}"></label>`;
+const del=(k,i)=>`<button type="button" class="x" data-del="${k}.${i}" aria-label="Quitar fila ${i+1}">×</button>`;
+function draw(){
+ for(const k of['job','client','units'])$('q-'+k).value=show(S[k]);
+ $('pieces').innerHTML=S.pieces.map((p,i)=>`<div class="row pi">${inp(`pieces.${i}.name`,'Placa o pieza',p.name,0)+inp(`pieces.${i}.h`,'Horas',p.h)+inp(`pieces.${i}.m`,'Min',p.m)+inp(`pieces.${i}.g`,'Gramos',p.g)+inp(`pieces.${i}.kg`,'€/kg',p.kg)+del('pieces',i)}</div>`).join('');
+ $('labor').innerHTML=S.labor.map((p,i)=>`<div class="row la">${inp(`labor.${i}.name`,'Tarea',p.name,0)+inp(`labor.${i}.min`,'Min',p.min)+inp(`labor.${i}.rate`,'€/h',p.rate)}<label>Se cobra<select id="labor-${i}-once" data-p="labor.${i}.once"><option value="">Por unidad</option><option value="1" ${p.once?'selected':''}>Por encargo</option></select></label>${del('labor',i)}</div>`).join('');
+ $('mats').innerHTML=S.mats.map((p,i)=>`<div class="row ma">${inp(`mats.${i}.name`,'Material',p.name,0)+inp(`mats.${i}.qty`,'Cantidad',p.qty)+inp(`mats.${i}.price`,'€ cada uno',p.price)}<output></output>${del('mats',i)}</div>`).join('');
+ $('rates').innerHTML=RATES.map(([k,l])=>inp('t.'+k,l,S.t[k])).join('');out()}
+const keep=()=>{touched=true;try{localStorage.setItem('ppto-draft',JSON.stringify(S))}catch{}};
+const norm=s=>({...blank(),...s,t:{...BASE.t,...s.t}});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;const a=p.split('.'),k=a.pop();let o=S;for(const x of a)o=o[x];
+ o[k]=k==='once'?!!e.target.value:'n'in e.target.dataset?num(e.target.value):e.target.value;keep();out()});
+$('f').addEventListener('focusin',e=>{if('n'in e.target.dataset)e.target.select()});
+$('f').addEventListener('click',e=>{const a=e.target.dataset.add,d=e.target.dataset.del;
+ if(a){S[a].push(a==='pieces'?{name:'',h:0,m:0,g:0,kg:num(S.t.kg)}:a==='labor'?{name:'',min:0,rate:15,once:false}:{name:'',qty:1,price:0});draw();keep();$(`${a}-${S[a].length-1}-name`).focus()}
+ if(d){const[k,i]=d.split('.');S[k].splice(+i,1);draw();keep()}});
+/* lectura del laminado */
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
+async function unzip(buf,want){const v=new DataView(buf),n=buf.byteLength;let e=n-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('zip');
+ let p=v.getUint32(e+16,true);const count=v.getUint16(e+10,true),dec=new TextDecoder();
+ for(let i=0;i<count;i++){const nl=v.getUint16(p+28,true),name=dec.decode(new Uint8Array(buf,p+46,nl));
+  if(name===want){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),o=v.getUint32(p+42,true),st=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true),b=new Blob([new Uint8Array(buf,st,cs)]);
+   return m?new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():b.text()}
+  p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true)}return null}
+const split=(s,x)=>{const m=Math.round(s/60);return{h:Math.floor(m/60),m:m%60,...x}};
+async function read3mf(f){const x=await unzip(await f.arrayBuffer(),'Metadata/slice_info.config'),base=f.name.replace(/(\.gcode)?\.3mf$/i,'');
+ const doc=x&&new DOMParser().parseFromString(x,'text/xml'),pl=[...(doc?.querySelectorAll('plate')||[])];
+ return pl.map(p=>{const g=k=>p.querySelector(`metadata[key="${k}"]`)?.getAttribute('value'),fs=[...p.querySelectorAll('filament')];
+  const w=num(g('weight'))||fs.reduce((a,q)=>a+num(q.getAttribute('used_g')),0),types=[...new Set(fs.map(q=>q.getAttribute('type')).filter(Boolean))];
+  return split(num(g('prediction')),{name:base+(pl.length>1?' · placa '+g('index'):'')+(types.length?' · '+types.join('+'):''),g:r2(w)})}).filter(p=>p.g||p.h||p.m)}
+async function readG(f){const t=await f.slice(0,300000).text()+'\n'+await f.slice(-300000).text(),m=t.match(/total estimated time: ([^\n;]+)/)||t.match(/estimated printing time[^=\n]*= ([^\n]+)/),w=t.match(/total filament (?:weight|used) \[g\]\s*[:=]\s*([\d., ]+)/);
+ if(!m&&!w)return[];let s=0;for(const[,n,u]of(m?.[1]||'').matchAll(/(\d+)\s*([dhms])/g))s+=n*{d:86400,h:3600,m:60,s:1}[u];
+ return[split(s,{name:f.name.replace(/\.gcode$/i,''),g:r2((w?.[1]||'').split(',').reduce((a,q)=>a+(parseFloat(q)||0),0))})]}
+async function readImg(f){const s=await window.claude?.use?.('sample');if(!s||!(await s.limits()).images)throw Error('Aquí no puedo leer capturas. Copia las horas y los gramos a mano o usa el .gcode.3mf.');
+ say('Leyendo la captura…');
+ const j=await s.json('La imagen es una captura del laminador Bambu Studio (panel «Resultado del corte» / Slicing Result). Copia solo cifras que se vean; no estimes. Devuelve JSON: {"horas":n|null,"minutos":n|null,"gramos":n|null,"coste":n|null}. El tiempo es el TIEMPO TOTAL (si pone días, pásalos a horas), los gramos el TOTAL con soportes y purga de todos los filamentos, el coste el total. null si no se ve.',{images:[f]});
+ if(!j||(j.gramos==null&&j.horas==null&&j.minutos==null))return[];
+ const g=num(j.gramos),c=num(j.coste);return[{name:'',h:num(j.horas),m:num(j.minutos),g,...(g&&c?{kg:r2(c/g*1000)}:{}),img:1}]}
+async function take(files){for(const f of files){try{say('Leyendo '+(f.name||'la captura')+'…');
+  const img=f.type.startsWith('image/'),rows=img?await readImg(f):/\.3mf$/i.test(f.name)?await read3mf(f):/\.gcode$/i.test(f.name)?await readG(f):null;
+  if(!rows){say('Ese tipo de archivo no lo sé leer. Usa .gcode.3mf o .gcode.',1);continue}
+  if(!rows.length){say(img?'No veo el tiempo ni los gramos en la captura. Haz una donde salga el panel completo.':'El archivo no lleva datos de laminado. Lamínalo en Bambu Studio y usa «Exportar la placa de impresión actual».',1);continue}
+  if(/\(ejemplo\)$/.test(S.job)){S.pieces=[];S.job=''}
+  S.pieces=S.pieces.filter(p=>p.name||num(p.g)||num(p.h)||num(p.m));
+  for(const{img:_,...r}of rows)S.pieces.push({kg:num(S.t.kg),...r});
+  const r=rows[0],miss=rows.some(q=>!q.g)?' Faltan los gramos: escríbelos.':rows.some(q=>!q.h&&!q.m)?' Falta el tiempo: escríbelo.':'';
+  draw();keep();say((rows.length>1?rows.length+' placas añadidas.':`Añadido: ${r.h} h ${r.m} min, ${show(r.g)} g.`)+miss+(img?' Compáralo con la captura.':''),!!miss)
+ }catch(e){say(e.message?.startsWith('Aquí')?e.message:f.type.startsWith('image/')?'No he podido leer la captura. Prueba otra vez o escribe los datos a mano.':'No he podido abrir el archivo. ¿Está completo?',1)}}}
+$('pick').onclick=()=>$('file').click();$('file').onchange=e=>{const l=[...e.target.files];e.target.value='';take(l)};
+addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');take([...e.dataTransfer.files])});
+addEventListener('paste',e=>{const l=[...e.clipboardData.files];if(l.length){e.preventDefault();take(l)}});
+/* guardar */
+const local=()=>{try{localStorage.setItem('ppto-quotes',JSON.stringify(quotes));return true}catch{return false}};
+function list(){const q=$('find').value.toLowerCase(),l=quotes.filter(x=>((x.job||'')+' '+(x.client||'')).toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
+ $('find').hidden=quotes.length<6;$('none').hidden=!!l.length;$('none').textContent=quotes.length?'Ninguno coincide.':'Todavía no hay ninguno.';
+ $('saved').innerHTML=l.map(x=>`<li><span>${esc(x.job||'Sin nombre')}<small>${esc(x.client||'Sin cliente')} · ${new Date(num(x.at)).toLocaleDateString('es-ES')}</small></span><b>${eur(calc(norm(x)).total)}</b><button type="button" data-open="${esc(x.id)}">Abrir</button><button type="button" class="x" data-rm="${esc(x.id)}" aria-label="Borrar ${esc(x.job)}">×</button></li>`).join('')}
+async function put(q){quotes=[...quotes.filter(x=>x.id!==q.id),q];list();if(db){await db.doc('quotes/'+q.id).set(q);return true}return local()}
+$('find').oninput=list;
+const place=()=>db?'Guardado.':'Guardado en este dispositivo.';
+$('save').onclick=async()=>{S.id??='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);S.at=Date.now();keep();$('ok').textContent='Guardando…';try{$('ok').textContent=await put(copy(S))?place():'No se ha podido guardar.'}catch{$('ok').textContent='No se ha podido guardar. Prueba otra vez.'}};
+$('new').onclick=()=>{lost=copy(S);S=blank();draw();keep();say('');$('ok').innerHTML='Presupuesto en blanco. <button type="button" id="undo">Deshacer</button>';$('undo').onclick=()=>{S=lost;draw();keep();$('ok').textContent='';}};
+$('saved').onclick=async e=>{const o=e.target.dataset.open,r=e.target.dataset.rm;
+ if(o){S=norm(copy(quotes.find(x=>x.id===o)));draw();keep();$('ok').textContent='';scrollTo(0,0)}
+ if(r){const q=quotes.find(x=>x.id===r);quotes=quotes.filter(x=>x!==q);list();try{db?await db.doc('quotes/'+r).delete():local();
+  const u=document.createElement('li');u.innerHTML='<span>Borrado.</span><button type="button">Deshacer</button>';u.lastChild.onclick=()=>put(q);$('saved').prepend(u)}catch{quotes.push(q);list()}}};
+$('saveT').onclick=async()=>{tpl=copy({t:S.t,labor:S.labor,mats:S.mats});try{if(db)await db.doc('config/main').set(tpl);else localStorage.setItem('ppto-tpl',JSON.stringify(tpl));$('okT').textContent=place()}catch{$('okT').textContent='No se ha podido guardar.'}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('txt').value);$('ok').textContent='Copiado. Pégalo en WhatsApp o en el correo.'}catch{$('txt').select();$('ok').textContent='Selecciona el texto de abajo y cópialo.'}};
+/* app instalada: enviar, copia de seguridad y uso sin conexión */
+if(navigator.share){$('share').hidden=false;$('share').onclick=()=>navigator.share({text:$('txt').value}).catch(()=>{})}
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tpl,quotes})],{type:'application/json'}));a.download='copia-presupuestos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.quotes)||!d.tpl?.t||!Array.isArray(d.tpl.labor)||!Array.isArray(d.tpl.mats))throw 0;
+ const q=d.quotes.filter(x=>x?.id&&Array.isArray(x.pieces)&&Array.isArray(x.labor)&&Array.isArray(x.mats));tpl={t:{...BASE.t,...d.tpl.t},labor:d.tpl.labor,mats:d.tpl.mats};quotes=[...quotes.filter(x=>!q.some(y=>y.id===x.id)),...q];
+ localStorage.setItem('ppto-tpl',JSON.stringify(tpl));$('okB').textContent=local()?`Copia restaurada: ${q.length} presupuestos.`:'No se ha podido guardar.';list()}catch{$('okB').textContent='Ese archivo no es una copia válida.'}e.target.value=''};
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* arranque */
+const start=d=>{let s=d?.S;try{const t=localStorage.getItem('ppto-tpl');if(t)tpl=JSON.parse(t);quotes=JSON.parse(localStorage.getItem('ppto-quotes')||'[]');s??=JSON.parse(localStorage.getItem('ppto-draft'))}catch{}
+ if(s)touched=true;S=s?norm(s):demo();draw();list()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data);
+(async()=>{const d=await window.claude?.use?.('db');if(!d)return;
+ try{const c=await d.doc('config/main').get();if(c.exists){tpl=copy(c.data());if(!touched){S=demo();draw()}}}catch{}
+ let first=true;d.collection('quotes').onSnapshot(s=>{const l=s.docs.map(x=>({...copy(x.data()),id:x.id}));if(first&&!s.metadata?.fromCache){first=false;db=d;const mine=quotes.filter(q=>!l.some(x=>x.id===q.id));for(const q of mine)d.doc('quotes/'+q.id).set(q).catch(()=>{});try{localStorage.removeItem('ppto-quotes')}catch{}quotes=[...l,...mine]}else if(!first)quotes=l;list()},()=>{})})();
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        .container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 500px;
-            margin: 0 auto;
-            overflow: hidden;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 30px 20px;
-            text-align: center;
-        }
-
-        .header .logo {
-            max-width: 200px;
-            width: 60%;
-            height: auto;
-            margin-bottom: 15px;
-            border-radius: 10px;
-        }
-
-        .header h1 {
-            font-size: 24px;
-            margin-bottom: 5px;
-        }
-
-        .header p {
-            font-size: 14px;
-            opacity: 0.9;
-        }
-
-        .form-container {
-            padding: 30px 20px;
-        }
-
-        .input-group {
-            margin-bottom: 20px;
-        }
-
-        .input-group label {
-            display: block;
-            color: #333;
-            font-weight: 600;
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-
-        .input-group input[type="number"] {
-            width: 100%;
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 10px;
-            font-size: 16px;
-            background: #f8f9fa;
-        }
-
-        .input-group input[type="number"]:focus {
-            outline: none;
-            border-color: #667eea;
-            background: white;
-        }
-
-        .checkbox-container {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-            border: 2px solid #e0e0e0;
-        }
-
-        .checkbox-container label {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            cursor: pointer;
-            font-weight: 600;
-            color: #333;
-        }
-
-        .checkbox-container input[type="checkbox"] {
-            width: 24px;
-            height: 24px;
-            cursor: pointer;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 18px;
-            border: none;
-            border-radius: 10px;
-            font-size: 18px;
-            font-weight: 700;
-            cursor: pointer;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-            margin-bottom: 10px;
-        }
-
-        .btn-calculate {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-
-        .btn-calculate:active {
-            transform: scale(0.98);
-        }
-
-        .btn-reset {
-            background: #6c757d;
-            color: white;
-        }
-
-        .btn-reset:active {
-            transform: scale(0.98);
-        }
-
-        .result-container {
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            padding: 25px;
-            border-radius: 15px;
-            margin-top: 20px;
-            display: none;
-        }
-
-        .result-container.visible {
-            display: block;
-        }
-
-        .result-title {
-            text-align: center;
-            color: #667eea;
-            font-size: 18px;
-            font-weight: 700;
-            margin-bottom: 20px;
-            text-transform: uppercase;
-        }
-
-        .result-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid #dee2e6;
-            font-size: 15px;
-        }
-
-        .result-item:last-child {
-            border-bottom: none;
-        }
-
-        .result-item .label {
-            color: #495057;
-            font-weight: 500;
-        }
-
-        .result-item .value {
-            color: #212529;
-            font-weight: 700;
-        }
-
-        .result-total {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 10px;
-            margin-top: 15px;
-            text-align: center;
-        }
-
-        .result-total .label {
-            font-size: 14px;
-            opacity: 0.9;
-            margin-bottom: 5px;
-        }
-
-        .result-total .value {
-            font-size: 36px;
-            font-weight: 900;
-        }
-
-        .divider {
-            height: 2px;
-            background: #667eea;
-            margin: 15px 0;
-        }
-
-        @media (max-width: 480px) {
-            .header h1 {
-                font-size: 20px;
-            }
-
-            .result-total .value {
-                font-size: 28px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <img src="https://raw.githubusercontent.com/foogarcia131/CALCULADORA-PPTOS-3D/main/logo.jpg" alt="ForgeNavi Studio" class="logo">
-            <h1>🖨️ Calculadora 3D</h1>
-            <p>Calcula presupuestos de impresión 3D</p>
-        </div>
-
-        <div class="form-container">
-            <div class="input-group">
-                <label for="filamento">💵 Coste de Filamento (€)</label>
-                <input type="number" id="filamento" step="0.01" min="0" placeholder="Ej: 5.50">
-            </div>
-
-            <div class="input-group">
-                <label for="tiempo">⏱️ Tiempo de Impresión (horas)</label>
-                <input type="number" id="tiempo" step="0.1" min="0" placeholder="Ej: 3.5">
-            </div>
-
-            <div class="input-group">
-                <label for="pintura">🎨 Valor Pintura (€)</label>
-                <input type="number" id="pintura" step="0.01" min="0" placeholder="Ej: 2.00">
-            </div>
-
-            <div class="checkbox-container">
-                <label>
-                    <input type="checkbox" id="diseno">
-                    <span>✏️ Incluir Diseño/Proyección 3D (+10€)</span>
-                </label>
-            </div>
-
-            <button class="btn btn-calculate" onclick="calcular()">
-                📊 Calcular Presupuesto
-            </button>
-            <button class="btn btn-reset" onclick="limpiar()">
-                🔄 Limpiar
-            </button>
-
-            <div class="result-container" id="resultados">
-                <div class="result-title">📊 Desglose del Presupuesto</div>
-
-                <div class="result-item">
-                    <span class="label">📦 Coste Filamento (x2)</span>
-                    <span class="value" id="res-filamento">0.00 €</span>
-                </div>
-
-                <div class="result-item">
-                    <span class="label">⏱️ Tiempo Impresión (x1.5€/h)</span>
-                    <span class="value" id="res-tiempo">0.00 €</span>
-                </div>
-
-                <div class="result-item">
-                    <span class="label">🎨 Valor Pintura</span>
-                    <span class="value" id="res-pintura">0.00 €</span>
-                </div>
-
-                <div class="result-item" id="fila-diseno" style="display: none;">
-                    <span class="label">✏️ Diseño/Proyección 3D</span>
-                    <span class="value">10.00 €</span>
-                </div>
-
-                <div class="divider"></div>
-
-                <div class="result-item">
-                    <span class="label">Subtotal</span>
-                    <span class="value" id="res-subtotal">0.00 €</span>
-                </div>
-
-                <div class="result-item">
-                    <span class="label">Margen de Error (5%)</span>
-                    <span class="value" id="res-margen">0.00 €</span>
-                </div>
-
-                <div class="result-total">
-                    <div class="label">💰 PVP FINAL</div>
-                    <div class="value" id="res-pvp">0.00 €</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        function calcular() {
-            // Obtener valores de los inputs
-            var filamento = parseFloat(document.getElementById('filamento').value);
-            var tiempo = parseFloat(document.getElementById('tiempo').value);
-            var pintura = parseFloat(document.getElementById('pintura').value);
-            var incluirDiseno = document.getElementById('diseno').checked;
-
-            // Validar que sean números válidos
-            if (isNaN(filamento) || isNaN(tiempo) || isNaN(pintura)) {
-                alert('Por favor, completa todos los campos con valores numéricos válidos');
-                return;
-            }
-
-            if (filamento < 0 || tiempo < 0 || pintura < 0) {
-                alert('Los valores no pueden ser negativos');
-                return;
-            }
-
-            // Realizar cálculos
-            var costeFilamento = filamento * 2;
-            var costeTiempo = tiempo * 1.5;
-            var costeDiseno = incluirDiseno ? 10 : 0;
-            var subtotal = costeFilamento + costeTiempo + pintura + costeDiseno;
-            var margen = subtotal * 0.05;
-            var pvp = subtotal * 1.05;
-
-            // Mostrar resultados
-            document.getElementById('res-filamento').textContent = costeFilamento.toFixed(2) + ' €';
-            document.getElementById('res-tiempo').textContent = costeTiempo.toFixed(2) + ' €';
-            document.getElementById('res-pintura').textContent = pintura.toFixed(2) + ' €';
-            document.getElementById('res-subtotal').textContent = subtotal.toFixed(2) + ' €';
-            document.getElementById('res-margen').textContent = margen.toFixed(2) + ' €';
-            document.getElementById('res-pvp').textContent = pvp.toFixed(2) + ' €';
-
-            // Mostrar u ocultar línea de diseño
-            var filaDiseno = document.getElementById('fila-diseno');
-            if (incluirDiseno) {
-                filaDiseno.style.display = 'flex';
-            } else {
-                filaDiseno.style.display = 'none';
-            }
-
-            // Mostrar el contenedor de resultados
-            document.getElementById('resultados').classList.add('visible');
-        }
-
-        function limpiar() {
-            // Limpiar todos los inputs
-            document.getElementById('filamento').value = '';
-            document.getElementById('tiempo').value = '';
-            document.getElementById('pintura').value = '';
-            document.getElementById('diseno').checked = false;
-
-            // Ocultar resultados
-            document.getElementById('resultados').classList.remove('visible');
-        }
-    </script>
-</body>
-</html>
+}</script></body></html>

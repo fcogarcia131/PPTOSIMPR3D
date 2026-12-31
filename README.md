@@ -1,26 +1,16 @@
-# 🖨️ Calculadora de Impresión 3D
+# Presupuestos de impresión 3D
 
-Una calculadora web para calcular presupuestos de impresión 3D de forma rápida y sencilla.
+Calculadora web para presupuestar encargos de impresión 3D. Funciona como app en el móvil y sin conexión.
 
-## 📋 Características
+1. Carga el `.gcode.3mf` de Bambu Studio («Exportar la placa de impresión actual») o escribe horas y gramos.
+2. Pon los minutos de mano de obra y los materiales.
+3. Copia o envía el texto para el cliente.
 
-- ✨ Cálculo automático de costes
-- 💵 Coste de filamento
-- ⏱️ Tiempo de impresión (1.5€/h)
-- 🎨 Valor de pintura
-- ✏️ Opción de diseño/proyección 3D (+10€)
-- 📊 Desglose detallado del presupuesto
-- 💰 Cálculo con margen de error (5%)
+Las tarifas y los presupuestos se guardan solo en tu dispositivo, no en este repositorio.
 
-## 🚀 Uso
+## Instalar en el móvil
 
-1. Abre el archivo `index.html` en tu navegador
-2. Introduce los datos:
-   - Coste del filamento (€)
-   - Tiempo de impresión (horas)
-   - Valor de la pintura (€)
-   - Marca la casilla si incluye diseño/proyección 3D
-3. Haz clic en "Calcular Presupuesto"
-4. ¡Obtén tu presupuesto completo!
+- **iPhone (Safari):** Compartir > Añadir a pantalla de inicio.
+- **Android (Chrome):** menú ⋮ > Añadir a pantalla de inicio o Instalar aplicación.
 
-## 🛠️ Estructura del Proyecto
+La calculadora anterior sigue en [`antigua/`](antigua/).
