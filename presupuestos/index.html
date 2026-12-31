@@ -94,7 +94,7 @@ aside label{color:#dfe5ff}
 <div id="stack"></div><div id="lines"></div>
 <div class="acts"><button type="button" id="copy">Copiar texto para el cliente</button><button type="button" id="save">Guardar</button><button type="button" id="share" hidden>Enviar</button><button type="button" id="new">Nuevo</button></div>
 <p id="ok" role="status"></p>
-<label for="txt">Texto que recibe el cliente, sin tus costes</label><textarea id="txt" readonly></textarea></div></aside></main>
+<label for="txt">Texto que recibe el cliente, sin tus costes ni tu margen</label><textarea id="txt" readonly></textarea></div></aside></main>
 <div id="bar"><span>Total<b id="bt"></b></span><a href="#res">Ver desglose</a></div>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=o=>JSON.parse(JSON.stringify(o));
@@ -132,8 +132,8 @@ function out(){
  $('stack').innerHTML=big.map(([n,v,k])=>`<div style="background-color:${k};height:${26+v/sum*170}px"><span>${n}</span><b>${eur(v)}</b></div>`).join('');
  $('lines').innerHTML=[['Base sin IVA',eur(c.net)],['IVA '+show(c.t.iva)+' %',eur(c.iva)],['Coste total, con tu trabajo',eur(c.cost)],[c.profit<-.005?'Pierdes':'Te queda (trabajo + beneficio)',eur(c.profit<-.005?-c.profit:c.lab+c.profit)],['Máquina',hm(c.hrs)],['Tu tiempo',hm(c.mins/60)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
  $('mats').querySelectorAll('output').forEach((o,i)=>o.textContent=eur(num(S.mats[i].qty)*num(S.mats[i].price)));
- const works=S.labor.filter(l=>num(l.min)>0&&l.name).map(l=>l.name.toLowerCase());
- $('txt').value=[S.client?`Hola, ${S.client}:`:'Hola:','',`Presupuesto: ${S.job||'impresión 3D'}`,`Unidades: ${c.u}`,works.length?'Incluye: impresión 3D, '+works.join(', ')+(c.t.ship?', envío':''):'Incluye: impresión 3D'+(c.t.ship?', envío':''),'',...(c.t.iva?[`Base: ${eur(c.net)}`,`IVA (${show(c.t.iva)} %): ${eur(c.iva)}`]:[]),`Total: ${eur(c.total)}`,...(c.t.days?['',`Presupuesto válido durante ${show(c.t.days)} días.`]:[])].join('\n');
+ const dur=m=>{m=Math.round(m);const h=Math.floor(m/60);return[h&&h+' h',(m%60||!h)&&m%60+' min'].filter(Boolean).join(' ')},works=S.labor.filter(l=>num(l.min)>0).map(l=>`- ${l.name||'Otros trabajos'}: ${dur(num(l.min)*(l.once?1:c.u))}`);
+ $('txt').value=[S.client?`Hola, ${S.client}:`:'Hola:','',`Presupuesto: ${S.job||'impresión 3D'}`,`Unidades: ${c.u}`,'Incluye: impresión 3D'+(c.t.ship?' y envío':''),...(works.length?['','Horas de trabajo:',...works,`Total de trabajo: ${dur(c.mins)}`]:[]),'',...(c.t.iva?[`Base: ${eur(c.net)}`,`IVA (${show(c.t.iva)} %): ${eur(c.iva)}`]:[]),`Precio total: ${eur(c.total)}`,...(c.t.days?['',`Presupuesto válido durante ${show(c.t.days)} días.`]:[])].join('\n');
 }
 const inp=(p,l,v,n=1)=>`<label>${l}<input id="${p.replace(/\./g,'-')}" data-p="${p}" ${n?'data-n class="n" inputmode="decimal"':''} value="${esc(show(v))}"></label>`;
 const del=(k,i)=>`<button type="button" class="x" data-del="${k}.${i}" aria-label="Quitar fila ${i+1}">×</button>`;
