@@ -164,7 +164,7 @@ $('f').addEventListener('input',e=>{const q=e.target.dataset.f;if(q){const[i,k]=
  keep();out()});
 $('f').addEventListener('focusin',e=>{if('n'in e.target.dataset)e.target.select()});
 $('f').addEventListener('click',e=>{const a=e.target.dataset.add,d=e.target.dataset.del,df=e.target.dataset.delf;
- if(e.target.dataset.load){dest=S.pieces[e.target.dataset.load];$('file').click()}
+ if(e.target.dataset.load){dest=S.pieces[e.target.dataset.load];$('file').multiple=false;$('file').click()}
  if(e.target.id==='addF'){fil.push({id:'f'+Date.now().toString(36),name:'',price:0,g:1000});drawF();filChange();$(`fil-${fil.length-1}-name`).focus()}
  if(df){const old=fil[df],was=S.pieces.map(p=>p.fil);fil.splice(+df,1);drawF();filChange();const o=$('okF');clearTimeout(filT);saveF().then(()=>{o.innerHTML='Quitado. <button type="button">Deshacer</button>';o.lastChild.onclick=()=>{fil.splice(+df,0,old);S.pieces.forEach((p,i)=>{if(was[i]===old.id&&!p.fil&&p.kg===perKg(old))p.fil=old.id});drawF();filChange()}})}
  if(a){S[a].push(a==='pieces'?{name:'',h:0,m:0,g:0,kg:num(S.t.kg),...auto()}:a==='labor'?{name:'',min:0,rate:15,once:false}:{name:'',qty:1,price:0});draw();keep();$(`${a}-${S[a].length-1}-name`).focus()}
@@ -207,7 +207,8 @@ async function take(files,dest){let n=0,last,hasImg=false,miss='';const errs=[];
  }catch(e){errs.push(who+(e.message?.startsWith('Aquí')?e.message:img?'No he podido leer la captura. Prueba otra vez o escribe los datos a mano.':'No he podido abrir el archivo. ¿Está completo?'))}}
  say([n?(n>1?n+' placas cargadas.':`Cargado: ${last.h} h ${last.m} min, ${show(last.g)} g.`)+miss+(hasImg?' Compáralo con la captura.':''):'',...errs].filter(Boolean).join(' '),!!(miss||errs.length))}
 let dest=null;
-$('pick').onclick=()=>{dest=null;$('file').click()};$('file').onchange=e=>{const l=[...e.target.files],d=dest;dest=null;e.target.value='';if(l.length)take(l,d)};
+/* por fila, selector de un solo archivo: algunas nubes no dejan elegir en modo múltiple */
+$('pick').onclick=()=>{dest=null;$('file').multiple=true;$('file').click()};$('file').onchange=e=>{const l=[...e.target.files],d=dest;dest=null;e.target.value='';if(l.length)take(l,d)};
 addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over')});
 addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');const w=e.target.closest?.('.pi'),l=[...e.dataTransfer.files];if(l.length)take(l,w?S.pieces[[...$('pieces').children].indexOf(w)]:null)});
 addEventListener('paste',e=>{const l=[...e.clipboardData.files];if(l.length){e.preventDefault();take(l)}});
